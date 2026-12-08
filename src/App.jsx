@@ -49,6 +49,74 @@ const cloneTeams = () => initialTeams.map((team) => ({
   members: team.members.map((member) => ({ ...member })),
 }));
 
+function ensureEvaluationForAssignment(
+  evaluations,
+  teamId,
+  supervisorId,
+  previousSupervisorId = null,
+) {
+  const matchingEvaluations = evaluations.filter(
+    (evaluation) => evaluation.teamId === teamId
+      && evaluation.supervisorId === supervisorId,
+  );
+
+  if (matchingEvaluations.length > 0) {
+    const retainedEvaluation = matchingEvaluations.find(
+      (evaluation) => evaluation.status === 'Submitted',
+    ) || matchingEvaluations[0];
+    return evaluations.filter((evaluation) => {
+      const isPreviousPending = previousSupervisorId
+        && previousSupervisorId !== supervisorId
+        && evaluation.teamId === teamId
+        && evaluation.supervisorId === previousSupervisorId
+        && evaluation.status === 'Pending';
+      if (isPreviousPending) return false;
+      return evaluation.teamId !== teamId
+        || evaluation.supervisorId !== supervisorId
+        || evaluation.id === retainedEvaluation.id;
+    });
+  }
+
+  if (previousSupervisorId && previousSupervisorId !== supervisorId) {
+    const previousPendingEvaluations = evaluations.filter(
+      (evaluation) => evaluation.teamId === teamId
+        && evaluation.supervisorId === previousSupervisorId
+        && evaluation.status === 'Pending',
+    );
+    if (previousPendingEvaluations.length > 0) {
+      const reassignedEvaluation = previousPendingEvaluations[0];
+      return evaluations
+        .filter((evaluation) =>
+          evaluation.teamId !== teamId
+            || evaluation.supervisorId !== previousSupervisorId
+            || evaluation.status !== 'Pending'
+            || evaluation.id === reassignedEvaluation.id,
+        )
+        .map((evaluation) => evaluation.id === reassignedEvaluation.id
+          ? { ...evaluation, supervisorId }
+          : evaluation);
+    }
+  }
+
+  const highestNumericId = evaluations.reduce((highest, evaluation) => {
+    const match = /^EV-(\d+)$/.exec(String(evaluation.id));
+    return match ? Math.max(highest, Number(match[1])) : highest;
+  }, 0);
+
+  return [
+    ...evaluations,
+    {
+      id: `EV-${highestNumericId + 1}`,
+      teamId,
+      supervisorId,
+      status: 'Pending',
+      score: null,
+      rubric: { c1: 0, c2: 0, c3: 0, c4: 0 },
+      feedback: '',
+    },
+  ];
+}
+
 export default function App() {
   const [page, setPage] = useState('Landing');
   const [role, setRole] = useState('Student');
@@ -84,7 +152,14 @@ export default function App() {
     (team) => team.supervisorId === currentSupervisor?.id,
   );
 
-  const supervisorEvaluations = evaluationTeams
+  const activeEvaluationTeams = evaluationTeams.filter((evaluation) =>
+    teamsWithSupervisor.some((team) =>
+      team.id === evaluation.teamId
+        && team.supervisorId === evaluation.supervisorId,
+    ),
+  );
+
+  const supervisorEvaluations = activeEvaluationTeams
     .filter((evaluation) => evaluation.supervisorId === currentSupervisor?.id)
     .map((evaluation) => {
       const team = teamsWithSupervisor.find((item) => item.id === evaluation.teamId);
@@ -179,20 +254,40 @@ export default function App() {
     if (!currentTeam) return;
     const nextSize = Number(changes.size ?? currentTeam.size);
     const nextMembers = changes.members ?? currentTeam.members;
-    if (nextMembers.length > nextSize) return;
+    if (nextSize <= 0 || nextMembers.length > nextSize) return;
+    const isComplete = nextMembers.length === nextSize;
+    const requestedSupervisorId = Object.prototype.hasOwnProperty.call(changes, 'supervisorId')
+      ? changes.supervisorId
+      : currentTeam.supervisorId;
+    const nextSupervisorId = isComplete ? requestedSupervisorId : null;
     setTeams((currentTeams) => currentTeams.map((team) => {
       if (team.id !== teamId) return team;
       let status = changes.status ?? team.status;
       if (nextMembers.length >= nextSize) status = 'Full';
       else if (status === 'Full') status = 'Recruiting Members';
-      return { ...team, ...changes, size: nextSize, members: nextMembers, status };
+      return {
+        ...team,
+        ...changes,
+        supervisorId: nextSupervisorId,
+        size: nextSize,
+        members: nextMembers,
+        status,
+      };
     }));
+    if (currentTeam.supervisorId && !nextSupervisorId) {
+      setSupervisorRequests((currentRequests) => currentRequests.map((request) =>
+        request.teamId === teamId && request.status === 'Assigned'
+          ? { ...request, status: 'Pending', assignedSupervisorId: null }
+          : request,
+      ));
+    }
     recordActivity(`${changes.name || currentTeam.name} was updated.`);
   }
 
   function leaveTeam(teamId) {
     const team = teams.find((item) => item.id === teamId);
     if (!team || !team.members.some((member) => member.id === currentStudentId)) return;
+    const teamWillBeIncomplete = team.members.length - 1 < Number(team.size);
     setTeams((currentTeams) => currentTeams.map((item) => {
       if (item.id !== teamId) return item;
       let members = item.members.filter((member) => member.id !== currentStudentId);
@@ -203,18 +298,55 @@ export default function App() {
         ...item,
         members,
         status: item.status === 'Full' && members.length < item.size ? 'Recruiting Members' : item.status,
+        supervisorId: members.length === Number(item.size) ? item.supervisorId : null,
       };
     }));
+    if (team.supervisorId && teamWillBeIncomplete) {
+      setSupervisorRequests((currentRequests) => currentRequests.map((request) =>
+        request.teamId === teamId && request.status === 'Assigned'
+          ? { ...request, status: 'Pending', assignedSupervisorId: null }
+          : request,
+      ));
+    }
     recordActivity(`${currentStudent?.name || 'A student'} left ${team.name}.`);
   }
 
   function assignSupervisor(teamId, supervisorId) {
-    updateTeam(teamId, { supervisorId: supervisorId || null });
     const team = teams.find((item) => item.id === teamId);
-    const supervisor = supervisors.find((item) => item.id === supervisorId);
+    if (!team) return;
+
+    const nextSupervisorId = supervisorId || null;
+    const supervisor = nextSupervisorId
+      ? supervisors.find((item) => item.id === nextSupervisorId)
+      : null;
+    const isComplete = team.size > 0
+      && team.members.length === Number(team.size);
+
+    if ((nextSupervisorId && !supervisor) || (supervisor && !isComplete)) return;
+
+    if (team.supervisorId === nextSupervisorId) {
+      if (supervisor) {
+        setEvaluationTeams((currentEvaluations) =>
+          ensureEvaluationForAssignment(currentEvaluations, teamId, nextSupervisorId),
+        );
+      }
+      return;
+    }
+
+    updateTeam(teamId, { supervisorId: nextSupervisorId });
+
     if (supervisor) {
+      setEvaluationTeams((currentEvaluations) =>
+        ensureEvaluationForAssignment(
+          currentEvaluations,
+          teamId,
+          nextSupervisorId,
+          team.supervisorId,
+        ),
+      );
       setSupervisorRequests((currentRequests) => currentRequests.map((request) =>
-        request.teamId === teamId && request.status === 'Pending'
+        request.teamId === teamId
+          && ['Pending', 'Assigned'].includes(request.status)
           ? { ...request, status: 'Assigned', assignedSupervisorId: supervisorId }
           : request,
       ));
@@ -272,6 +404,7 @@ export default function App() {
     const team = teams.find((item) => item.id === request?.teamId);
     if (
       !request || request.status !== 'Pending' || !team || team.supervisorId
+      || team.members.length !== Number(team.size)
       || !supervisors.some((item) => item.id === supervisorId)
     ) return;
 
@@ -302,6 +435,15 @@ export default function App() {
   }
 
   function submitEvaluation(evaluationId, evaluation) {
+    const evaluationRecord = evaluationTeams.find((team) => team.id === evaluationId);
+    const assignedTeam = teams.find((team) => team.id === evaluationRecord?.teamId);
+    if (
+      !evaluationRecord
+      || evaluationRecord.status === 'Submitted'
+      || evaluationRecord.supervisorId !== currentSupervisor?.id
+      || assignedTeam?.supervisorId !== evaluationRecord.supervisorId
+    ) return;
+
     setEvaluationTeams((currentTeams) => currentTeams.map((team) => team.id === evaluationId
       ? { ...team, ...evaluation, status: 'Submitted' }
       : team));
@@ -419,7 +561,7 @@ export default function App() {
         requests={requests}
         teamRequests={teamRequests}
         supervisorRequests={supervisorRequests}
-        evaluations={evaluationTeams}
+        evaluations={activeEvaluationTeams}
         activityLog={activityLog}
       />
     );
@@ -446,7 +588,7 @@ export default function App() {
   } else if (page === 'Supervisors') {
     pageContent = <Supervisors role={role} supervisors={supervisors} teams={teamsWithSupervisor} onUpdateSupervisor={updateSupervisor} onAssignSupervisor={assignSupervisor} />;
   } else if (page === 'Analytics') {
-    pageContent = <Analytics role={role} people={people} teams={teamsWithSupervisor} supervisors={supervisors} evaluations={evaluationTeams} />;
+    pageContent = <Analytics role={role} people={people} teams={teamsWithSupervisor} supervisors={supervisors} evaluations={activeEvaluationTeams} />;
   } else if (page === 'Settings') {
     pageContent = <Settings role={role} />;
   } else pageContent = <Dashboard setPage={setPage} profile={currentStudent} />;

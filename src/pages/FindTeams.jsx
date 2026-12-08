@@ -10,6 +10,8 @@ import {
 } from '../components/ui/index.jsx';
 import { currentStudent } from '../data/demoData.js';
 
+const visibilityOptions = ['All Teams', 'Public', 'Invite Only'];
+
 export default function FindTeams({
   teams = [],
   onViewTeam,
@@ -18,6 +20,7 @@ export default function FindTeams({
   teamRequests = [],
 }) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibilityFilter, setVisibilityFilter] = useState('All Teams');
 
   // Keep all teams available for details; visibility controls join actions.
   const visibleTeams = useMemo(() => {
@@ -25,10 +28,12 @@ export default function FindTeams({
       const matchesSearch = team.name
         ?.toLowerCase()
         .includes(searchQuery.toLowerCase());
+      const matchesVisibility =
+        visibilityFilter === 'All Teams' || team.visibility === visibilityFilter;
 
-      return matchesSearch;
+      return matchesSearch && matchesVisibility;
     });
-  }, [teams, searchQuery]);
+  }, [teams, searchQuery, visibilityFilter]);
 
   const handleJoin = (team) => {
     if (team.visibility !== 'Public' || team.status !== 'Recruiting Members') return;
@@ -55,22 +60,46 @@ export default function FindTeams({
         </p>
       </div>
 
-      {/* Search */}
+      {/* Search and visibility filters */}
       <Card className="p-4">
-        <div className="relative">
-          <Search
-            className="absolute left-3 top-3 text-slate-400"
-            size={15}
-          />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              className="absolute left-3 top-3 text-slate-400"
+              size={15}
+            />
 
-          <Input
-            className="pl-9"
-            placeholder="Search teams by name..."
-            value={searchQuery}
-            onChange={(event) =>
-              setSearchQuery(event.target.value)
-            }
-          />
+            <Input
+              className="pl-9"
+              placeholder="Search teams by name..."
+              value={searchQuery}
+              onChange={(event) =>
+                setSearchQuery(event.target.value)
+              }
+            />
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter teams by visibility"
+            className="inline-flex w-fit max-w-full gap-1 rounded-lg bg-slate-100 p-1"
+          >
+            {visibilityOptions.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={visibilityFilter === option}
+                onClick={() => setVisibilityFilter(option)}
+                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
+                  visibilityFilter === option
+                    ? 'bg-navy text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-white hover:text-navy'
+                }`}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
         </div>
       </Card>
 
@@ -181,7 +210,7 @@ export default function FindTeams({
             </h3>
 
             <p className="mt-1 text-sm text-slate-500">
-              Try searching with a different team name.
+              Try changing the visibility filter or searching with a different team name.
             </p>
           </Card>
         )}

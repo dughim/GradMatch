@@ -150,6 +150,7 @@ export default function Supervisors({
                       <Select
                         aria-label={`Assign supervisor to ${team.name}`}
                         value={team.supervisorId || ''}
+                        disabled={team.members.length !== Number(team.size)}
                         onChange={(event) => onAssignSupervisor?.(team.id, event.target.value)}
                       >
                         <option value="">Unassigned</option>

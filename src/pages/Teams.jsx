@@ -123,6 +123,7 @@ export default function Teams({
                       <Select
                         aria-label={`Supervisor for ${team.name}`}
                         value={team.supervisorId || ''}
+                        disabled={members.length !== Number(team.size)}
                         onChange={(event) => onAssignSupervisor?.(team.id, event.target.value)}
                       >
                         <option value="">Unassigned</option>
@@ -130,7 +131,11 @@ export default function Teams({
                           <option key={supervisor.id} value={supervisor.id}>{supervisor.name}</option>
                         ))}
                       </Select>
-                      {!team.supervisorId && (
+                      {members.length !== Number(team.size) ? (
+                        <div className="mt-1 text-[10px] font-semibold text-slate-500">
+                          Complete team membership before assigning a supervisor.
+                        </div>
+                      ) : !team.supervisorId && (
                         <div className="mt-1 text-[10px] font-semibold text-amber-700">
                           Waiting for assignment
                         </div>
