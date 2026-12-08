@@ -6,6 +6,7 @@ import {
   Card,
   Field,
   Pill,
+  StatusBadge,
   Select,
 } from '../components/ui/index.jsx';
 
@@ -135,9 +136,7 @@ export default function MyRequests({
 
               </div>
 
-              <Pill tone="amber">
-                Pending
-              </Pill>
+              <StatusBadge status="Pending" />
 
             </Card>
           );
@@ -157,9 +156,7 @@ export default function MyRequests({
                 {team?.name || 'New team'}
               </div>
 
-              <Pill tone="amber">
-                Team request pending
-              </Pill>
+              <StatusBadge status="Pending" />
 
             </Card>
           );

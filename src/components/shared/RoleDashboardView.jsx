@@ -69,7 +69,7 @@ export default function RoleDashboardView({ role, setPage }) {
   return (
     <div>
       <h1 className="text-2xl font-extrabold text-navy">
-        {isSupervisor ? 'Supervisor Dashboard' : 'Department Admin Dashboard'}
+        {isSupervisor ? 'Supervisor Dashboard' : 'Admin Dashboard'}
       </h1>
       <p className="mt-1 text-sm text-slate-500">
         {isSupervisor

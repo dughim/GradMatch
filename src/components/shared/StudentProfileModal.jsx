@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
 import { AtSign, MessageCircle, X } from 'lucide-react';
-import { Avatar, Button, Card, Pill } from '../ui/index.jsx';
+import { Avatar, Button, Card, IconButton, Pill } from '../ui/index.jsx';
 
-export default function StudentProfileModal({ student, onClose }) {
+export default function StudentProfileModal({ student, onClose, onEdit, teamStatus }) {
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key === 'Escape') onClose();
@@ -17,7 +17,10 @@ export default function StudentProfileModal({ student, onClose }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-navy/60 p-4"
-      onClick={onClose}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClose();
+      }}
     >
       <div
         role="dialog"
@@ -34,31 +37,41 @@ export default function StudentProfileModal({ student, onClose }) {
                 <h2 id="student-profile-title" className="text-xl font-extrabold text-navy">
                   {student.name}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-500">
                   {student.major} · {student.year}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              aria-label="Close student profile"
+            <IconButton
+              label="Close student profile"
               onClick={onClose}
-              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-navy"
+              className="!bg-transparent text-slate-500 hover:!bg-slate-100 hover:text-navy"
             >
               <X size={20} />
-            </button>
+            </IconButton>
           </div>
   
           <div className="mt-6 space-y-5">
             <section>
+              <h3 className="text-sm font-bold text-navy">Academic Information</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                University ID: {student.universityId || 'Not provided'} · GPA: {student.gpa || 'Not provided'}
+              </p>
+              <p className="mt-1 text-sm text-slate-600">
+                Project work type: {student.workType || 'Not provided'}
+              </p>
+              {teamStatus && <p className="mt-1 text-sm text-slate-600">Team: {teamStatus}</p>}
+            </section>
+
+            <section>
               <h3 className="text-sm font-bold text-navy">Student Bio</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{student.bio}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{student.bio || 'Not provided yet.'}</p>
             </section>
   
             <section>
               <h3 className="text-sm font-bold text-navy">Skills</h3>
               <div className="mt-2 flex flex-wrap gap-2">
-                {student.skills.map((skill) => (
+                {(student.skills || []).map((skill) => (
                   <Pill key={skill} tone="blue">
                     {skill}
                   </Pill>
@@ -68,7 +81,7 @@ export default function StudentProfileModal({ student, onClose }) {
   
             <section>
               <h3 className="text-sm font-bold text-navy">Interests</h3>
-              <p className="mt-2 text-sm text-slate-600">{student.interests.join(' · ')}</p>
+              <p className="mt-2 text-sm text-slate-600">{(student.interests || []).join(' · ') || 'Not provided yet.'}</p>
             </section>
   
             <section>
@@ -107,6 +120,7 @@ export default function StudentProfileModal({ student, onClose }) {
           </div>
   
           <div className="mt-6 flex justify-end border-t border-slate-200 pt-4">
+            {onEdit && <Button kind="outline" onClick={onEdit} className="mr-2">Edit Student</Button>}
             <Button kind="outline" onClick={onClose}>Close Profile</Button>
           </div>
         </Card>

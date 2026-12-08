@@ -1,4 +1,173 @@
-@tailwind base;@tailwind components;@tailwind utilities;
-:root{font-family:Inter,system-ui,sans-serif;color:#101828;background:#f4f6f9;font-synthesis:none}
-*{box-sizing:border-box}body{margin:0;min-width:320px}button,input,select,textarea{font:inherit}button{cursor:pointer}
-.soft-scroll::-webkit-scrollbar{width:7px}.soft-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  color: #101828;
+  background: #f4f6f9;
+  font-synthesis: none;
+  --gm-navy: #0f2942;
+  --gm-navy-secondary: #1b365d;
+  --gm-gold: #f5b800;
+  --gm-canvas: #f4f6f9;
+  --gm-border: #e2e8f0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  @apply bg-canvas text-slate-800 antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+@layer components {
+  .gm-button {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .gm-button-sm {
+    @apply h-8 px-3 text-xs;
+  }
+
+  .gm-button-lg {
+    @apply h-11 px-5;
+  }
+
+  .gm-button-primary {
+    @apply bg-gold text-navy shadow-sm hover:bg-amber-400;
+  }
+
+  .gm-button-outline {
+    @apply border border-slate-300 bg-white text-navy hover:bg-slate-50;
+  }
+
+  .gm-button-dark {
+    @apply bg-navy text-white hover:bg-navy2;
+  }
+
+  .gm-button-ghost {
+    @apply bg-slate-100 text-slate-700 hover:bg-slate-200;
+  }
+
+  .gm-button-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+
+  .gm-button-success {
+    @apply bg-emerald-600 text-white hover:bg-emerald-700;
+  }
+
+  .gm-button-link {
+    @apply h-auto rounded-sm bg-transparent p-0 text-blue-700 shadow-none hover:underline focus-visible:ring-0 focus-visible:ring-offset-0;
+  }
+
+  .gm-header-link {
+    @apply text-xs font-semibold transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-navy;
+  }
+
+  .gm-nav-item {
+    @apply flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-navy2;
+  }
+
+  .gm-nav-item-active {
+    @apply bg-gold text-navy;
+  }
+
+  .gm-nav-item-idle {
+    @apply text-blue-50 hover:bg-white/10;
+  }
+
+  .gm-tab-button {
+    @apply border-b-2 px-4 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold;
+  }
+
+  .gm-tab-button-active {
+    @apply border-gold text-navy;
+  }
+
+  .gm-tab-button-idle {
+    @apply border-transparent text-slate-500 hover:text-navy;
+  }
+
+  .gm-card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-soft;
+  }
+
+  .gm-card-button {
+    @apply block w-full rounded-xl border border-slate-200 bg-white p-5 text-left shadow-soft transition-colors hover:border-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2;
+  }
+
+  .gm-label {
+    @apply text-xs font-semibold text-navy;
+  }
+
+  .gm-control {
+    @apply min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100;
+  }
+
+  .gm-textarea {
+    @apply min-h-24 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm leading-6 text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100;
+  }
+
+  .gm-header-select {
+    @apply h-9 max-w-32 border-white/30 bg-navy px-2 py-1.5 text-[10px] text-white focus:border-gold focus:ring-gold;
+    min-height: 2.25rem;
+  }
+
+  .gm-choice {
+    @apply h-4 w-4 border-slate-300 text-navy focus:ring-2 focus:ring-gold focus:ring-offset-1;
+  }
+
+  .gm-pill {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold leading-4;
+  }
+
+  .gm-table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+
+  .gm-table thead tr {
+    @apply border-b bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500;
+  }
+
+  .gm-table tbody tr {
+    @apply border-b border-slate-200;
+  }
+
+  .gm-table tbody tr:last-child {
+    @apply border-b-0;
+  }
+
+  .gm-table tbody tr:hover {
+    @apply bg-slate-50;
+  }
+}
+
+.gm-table th,
+.gm-table td {
+  padding: 0.75rem 1rem;
+}
+
+.soft-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.soft-scroll::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: #cbd5e1;
+}

@@ -3,16 +3,15 @@ import {
   Briefcase,
   ChartNoAxesCombined,
   ClipboardCheck,
+  ClipboardList,
   Home,
-  Lightbulb,
   Mail,
-  Settings,
-  Sparkles,
   User,
   Users,
   UsersRound,
   X,
 } from 'lucide-react';
+import { IconButton, NavItem } from '../ui/index.jsx';
 
 const studentLinks = [
   ['Home', Home],
@@ -24,26 +23,35 @@ const studentLinks = [
 ];
 
 const supervisorLinks = [
-  ['Dashboard', Home],
-  ['Recommendations', Sparkles],
-  ['Project Ideas', Lightbulb],
-  ['My Teams', Users],
-  ['Evaluations', ClipboardCheck],
-  ['Settings', Settings],
+  ['Supervisor Dashboard', 'Dashboard', Home],
+  ['My Teams', 'My Teams', Users],
+  ['Evaluations', 'Evaluations', ClipboardCheck],
+  ['Profile', 'Profile', User],
 ];
 
 const adminLinks = [
-  ['Dashboard', Home],
-  ['Students', Users],
-  ['Teams', UsersRound],
-  ['Supervisors', User],
-  ['Evaluations', ClipboardCheck],
-  ['Analytics', ChartNoAxesCombined],
-  ['Settings', Settings],
+  ['Admin Dashboard', 'Dashboard', Home],
+  ['Students', 'Students', Users],
+  ['Teams', 'Teams', UsersRound],
+  ['Supervisors', 'Supervisors', User],
+  ['Supervisor Requests', 'Supervisor Requests', ClipboardList],
+  ['Analytics', 'Analytics', ChartNoAxesCombined],
 ];
 
-export default function Sidebar({ page, setPage, role, isOpen = false, onClose }) {
-  const links = role === 'Student' ? studentLinks : role === 'Supervisor' ? supervisorLinks : adminLinks;
+export default function Sidebar({
+  page,
+  setPage,
+  role,
+  isOpen = false,
+  onClose,
+  pendingEvaluationsCount = 0,
+  supervisedTeamsCount = 0,
+}) {
+  const links = role === 'Student'
+    ? studentLinks.map(([label, Icon]) => [label, label === 'Home' ? 'Dashboard' : label, Icon])
+    : role === 'Supervisor'
+      ? supervisorLinks
+      : adminLinks;
 
   return (
     <aside
@@ -54,40 +62,39 @@ export default function Sidebar({ page, setPage, role, isOpen = false, onClose }
         <div className="text-[10px] font-bold uppercase tracking-[.18em] text-blue-200">
           {role} Portal
         </div>
-        <button
-          type="button"
-          aria-label="Close navigation"
+        <IconButton
+          label="Close navigation"
           onClick={onClose}
-          className="rounded-md p-1 text-blue-100 hover:bg-white/10 md:hidden"
+          className="!bg-transparent text-blue-100 hover:!bg-white/10 md:hidden"
         >
           <X size={18} />
-        </button>
+        </IconButton>
       </div>
       <nav className="space-y-1" aria-label={`${role} navigation`}>
-        {links.map(([label, Icon]) => (
-          <button
-            key={label}
+        {links.map(([label, destination, Icon]) => {
+          const active = page === destination
+            || (role === 'Supervisor' && page === 'Supervisor Profile Wizard' && destination === 'Profile');
+          const badge = role === 'Supervisor' && destination === 'Evaluations'
+            ? <span className="rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold text-navy">{pendingEvaluationsCount}</span>
+            : role === 'Supervisor' && destination === 'My Teams'
+              ? <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-blue-50">{supervisedTeamsCount}</span>
+              : undefined;
+
+          return (
+          <NavItem
+            key={destination}
+            Icon={Icon}
+            active={active}
+            badge={badge}
             onClick={() => {
-              if (label !== 'Dashboard') {
-                setPage(label);
-                onClose?.();
-                return;
-              }
-              setPage(
-                role === 'Supervisor'
-                  ? 'Supervisor Dashboard'
-                  : role === 'Student'
-                    ? 'Dashboard'
-                    : 'Admin Dashboard',
-              );
+              setPage(destination);
               onClose?.();
             }}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition ${page === label || (page === 'Dashboard' && label === 'Home') ? 'bg-gold text-navy' : 'text-blue-50 hover:bg-white/10'}`}
           >
-            <Icon size={16} />
             {label}
-          </button>
-        ))}
+          </NavItem>
+          );
+        })}
       </nav>
     </aside>
   );

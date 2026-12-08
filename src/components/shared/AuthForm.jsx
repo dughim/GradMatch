@@ -1,12 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { GraduationCap } from 'lucide-react';
-import { Button, Card, Field, Input } from '../ui/index.jsx';
+import { Button, Card, Checkbox, Field, Input } from '../ui/index.jsx';
 
-export default function AuthForm({ mode, setPage }) {
+export default function AuthForm({ mode, setPage, profile, onUpdateProfile }) {
   const isLogin = mode === 'Login';
+  const [form, setForm] = useState(() => ({
+    loginIdentifier: profile?.universityId || profile?.email || '',
+    universityId: profile?.universityId || '',
+    fullName: profile?.name || '',
+    email: profile?.email || '',
+    password: '',
+    confirmPassword: '',
+  }));
+
   const fields = isLogin
-    ? ['University ID or Email', 'Password']
-    : ['University ID', 'Full Name', 'Email (University)', 'Password', 'Confirm Password'];
+    ? [
+      { key: 'loginIdentifier', label: 'University ID or Email', type: 'text' },
+      { key: 'password', label: 'Password', type: 'password' },
+    ]
+    : [
+      { key: 'universityId', label: 'University ID', type: 'text' },
+      { key: 'fullName', label: 'Full Name', type: 'text' },
+      { key: 'email', label: 'Email (University)', type: 'email' },
+      { key: 'password', label: 'Password', type: 'password' },
+      { key: 'confirmPassword', label: 'Confirm Password', type: 'password' },
+    ];
+
+  const updateField = (key, value) => {
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const continueToProfile = (event) => {
+    event.preventDefault();
+    if (!isLogin) {
+      onUpdateProfile?.({
+        universityId: form.universityId.trim(),
+        name: form.fullName.trim(),
+        email: form.email.trim(),
+      });
+    }
+    setPage('Profile Wizard');
+  };
 
   return (
     <div className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-[linear-gradient(120deg,#e7f2fc,#f8fafc)] p-5">
@@ -19,38 +53,41 @@ export default function AuthForm({ mode, setPage }) {
           <p className="mt-1 text-xs text-slate-500">Use your university account to continue</p>
         </div>
 
-        <div className="space-y-3">
-          {fields.map((label) => (
-            <Field key={label} label={label}>
+        <form className="space-y-3" onSubmit={continueToProfile}>
+          {fields.map(({ key, label, type }) => (
+            <Field key={key} label={label}>
               <Input
+                type={type}
                 placeholder={label}
-                type={label.toLowerCase().includes('password') ? 'password' : 'text'}
+                value={form[key]}
+                onChange={(event) => updateField(key, event.target.value)}
               />
             </Field>
           ))}
-        </div>
 
-        {isLogin && (
-          <div className="my-3 flex justify-between text-xs">
-            <label>
-              <input type="checkbox" className="mr-2" />
-              Remember me
-            </label>
-            <button className="font-semibold text-blue-700">Forgot Password?</button>
-          </div>
-        )}
+          {isLogin && (
+            <div className="my-3 flex items-center justify-between gap-3 text-xs">
+              <label className="inline-flex items-center gap-2 text-slate-600">
+                <Checkbox />
+                Remember me
+              </label>
+              <Button type="button" kind="link" size="sm">Forgot Password?</Button>
+            </div>
+          )}
 
-        <Button className="mt-5 w-full" onClick={() => setPage('Profile Wizard')}>
-          {isLogin ? 'Login' : 'Create Account'}
-        </Button>
+          <Button type="submit" className="mt-2 w-full">
+            {isLogin ? 'Login' : 'Create Account'}
+          </Button>
+        </form>
         <p className="mt-4 text-center text-xs text-slate-500">
           {isLogin ? "Don't have an account?" : 'Already have an account?'}{' '}
-          <button
-            className="font-bold text-blue-700"
+          <Button
+            kind="link"
+            size="sm"
             onClick={() => setPage(isLogin ? 'Register' : 'Login')}
           >
             {isLogin ? 'Create Account' : 'Log in'}
-          </button>
+          </Button>
         </p>
       </Card>
     </div>

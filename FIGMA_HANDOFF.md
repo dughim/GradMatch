@@ -121,7 +121,7 @@ Use Inter throughout.
 28. Team Review / Student Progress
 29. Rubric-Based Evaluation
 
-### 07 — Department Admin
+### 07 — Admin
 30. Admin Dashboard
 31. Student / Team / Supervisor Management
 32. Project Assignment and Evaluation Overview

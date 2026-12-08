@@ -2,7 +2,16 @@ import React, { useState } from 'react';
 import Header from './Header.jsx';
 import Sidebar from './Sidebar.jsx';
 
-export default function AppLayout({ children, page, setPage, role, setRole, fullWidth = false }) {
+export default function AppLayout({
+  children,
+  page,
+  setPage,
+  role,
+  setRole,
+  fullWidth = false,
+  pendingEvaluationsCount = 0,
+  supervisedTeamsCount = 0,
+}) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -24,6 +33,8 @@ export default function AppLayout({ children, page, setPage, role, setRole, full
             role={role}
             isOpen={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
+            pendingEvaluationsCount={pendingEvaluationsCount}
+            supervisedTeamsCount={supervisedTeamsCount}
           />
           {sidebarOpen && (
             <button

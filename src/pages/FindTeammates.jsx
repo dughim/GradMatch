@@ -17,6 +17,7 @@ export default function FindTeammates({
   people,
   requests,
   setRequests,
+  teams = [],
 }) {
   // Search, Sorting, and Profile Modal State
   const [query, setQuery] = useState('');
@@ -45,6 +46,11 @@ export default function FindTeammates({
         ? currentRequests
         : [...currentRequests, personId]
     );
+  };
+
+  const openStudentProfile = (person) => {
+    const memberships = teams.filter((team) => team.members.some((member) => member.id === person.id));
+    setSelectedStudent({ ...person, teamStatus: memberships.map((team) => team.name).join(', ') || 'Individual' });
   };
 
   return (
@@ -141,7 +147,7 @@ export default function FindTeammates({
 
                   <Button
                     kind="outline"
-                    onClick={() => setSelectedStudent(person)}
+                    onClick={() => openStudentProfile(person)}
                   >
                     View Profile
                   </Button>

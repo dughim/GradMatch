@@ -10,6 +10,7 @@ import {
 import {
   Button,
   Card,
+  CardButton,
   Pill,
 } from '../components/ui/index.jsx';
 
@@ -60,21 +61,10 @@ const recommendedSteps = [
   },
 ];
 
-// Student matching profile
-const currentInterests = [
-  'Artificial Intelligence',
-  'Web Development',
-  'Healthcare',
-];
-
-const topSkills = [
-  'Python',
-  'React',
-  'SQL',
-  'Machine Learning',
-];
-
-export default function Dashboard({ setPage }) {
+export default function Dashboard({ setPage, profile }) {
+  const profileName = profile?.name?.split(' ')[0] || 'Student';
+  const interests = profile?.interests || [];
+  const skills = profile?.skills || [];
   return (
     <div className="space-y-6">
 
@@ -83,11 +73,11 @@ export default function Dashboard({ setPage }) {
 
         <div>
           <h1 className="text-2xl font-extrabold text-navy">
-            Welcome, Mohammad
+            Welcome, {profileName}
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Computer Science · 4th Year
+            {profile?.major} · {profile?.year}
           </p>
         </div>
 
@@ -95,11 +85,11 @@ export default function Dashboard({ setPage }) {
         <Card className="min-w-56 p-4">
           <div className="flex justify-between text-xs font-semibold">
             <span>Profile Completion</span>
-            <span className="text-green-700">100%</span>
+            <span className="text-green-700">{profile?.email && profile?.skills?.length ? '100%' : '75%'}</span>
           </div>
 
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full w-full rounded-full bg-green-500" />
+            <div className={`h-full rounded-full bg-green-500 ${profile?.email && profile?.skills?.length ? 'w-full' : 'w-3/4'}`} />
           </div>
         </Card>
 
@@ -112,10 +102,9 @@ export default function Dashboard({ setPage }) {
           const Icon = action.icon;
 
           return (
-            <button
+            <CardButton
               key={action.title}
               onClick={() => setPage(action.page)}
-              className="rounded-xl border border-slate-200 bg-white p-5 text-left shadow-soft transition hover:-translate-y-1 hover:border-amber-300"
             >
               <Icon
                 size={28}
@@ -129,7 +118,7 @@ export default function Dashboard({ setPage }) {
               <p className="mt-1 text-xs text-slate-500">
                 {action.description}
               </p>
-            </button>
+            </CardButton>
           );
         })}
 
@@ -189,7 +178,7 @@ export default function Dashboard({ setPage }) {
           </p>
 
           <div className="mt-2 flex flex-wrap gap-2">
-            {currentInterests.map((interest) => (
+            {interests.map((interest) => (
               <Pill key={interest}>
                 {interest}
               </Pill>
@@ -202,7 +191,7 @@ export default function Dashboard({ setPage }) {
           </p>
 
           <div className="mt-2 flex flex-wrap gap-2">
-            {topSkills.map((skill) => (
+            {skills.map((skill) => (
               <Pill key={skill} tone="gray">
                 {skill}
               </Pill>

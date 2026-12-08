@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Avatar, Card, Pill } from '../components/ui/index.jsx';
+import { Avatar, Card, Pill, StatusBadge, TabButton } from '../components/ui/index.jsx';
 
 export default function TeamDetails({ teams = [], teamId }) {
   const [activeTab, setActiveTab] = useState('Overview');
@@ -26,26 +26,20 @@ export default function TeamDetails({ teams = [], teamId }) {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Pill tone={team.status === 'Full' ? 'gray' : 'amber'}>
-            {team.status}
-          </Pill>
+          <StatusBadge status={team.status} />
           <Pill tone="blue">{team.visibility}</Pill>
         </div>
       </div>
 
       <div className="mt-5 flex gap-2 border-b">
         {tabs.map((tab) => (
-          <button
+          <TabButton
             key={tab}
+            active={activeTab === tab}
             onClick={() => setActiveTab(tab)}
-            className={`border-b-2 px-4 py-3 text-sm font-semibold ${
-              activeTab === tab
-                ? 'border-gold text-navy'
-                : 'border-transparent text-slate-500'
-            }`}
           >
             {tab === 'Members' ? `Members (${members.length})` : tab}
-          </button>
+          </TabButton>
         ))}
       </div>
 
@@ -59,6 +53,7 @@ export default function TeamDetails({ teams = [], teamId }) {
               <p className="mt-2 text-sm">
                 Team size: {members.length}/{team.size}
               </p>
+              <p className="mt-2 text-sm">Supervisor: {team.supervisor?.name || 'Not assigned'}</p>
             </div>
 
             <div>

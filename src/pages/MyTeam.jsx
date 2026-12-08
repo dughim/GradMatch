@@ -7,10 +7,22 @@ import {
   Field,
   Input,
   Pill,
+  StatusBadge,
   Select,
+  Textarea,
 } from '../components/ui/index.jsx';
+import { currentStudentId } from '../data/demoData.js';
+import SupervisorRequestPanel from '../components/shared/SupervisorRequestPanel.jsx';
 
-export default function MyTeam({ teams = [], teamId, onUpdateTeam }) {
+export default function MyTeam({
+  teams = [],
+  supervisors = [],
+  teamId,
+  supervisorRequest,
+  onSubmitSupervisorRequest,
+  onUpdateTeam,
+  onLeaveTeam,
+}) {
   const team = teams.find((item) => item.id === teamId) || teams[0];
   const members = Array.isArray(team?.members) ? team.members : [];
   const [editing, setEditing] = useState(false);
@@ -70,10 +82,15 @@ export default function MyTeam({ teams = [], teamId, onUpdateTeam }) {
           </p>
         </div>
 
-        <Button kind="outline" onClick={beginEditing}>
-          <Edit3 size={15} />
-          {editing ? 'Close Settings' : 'Edit Team Settings'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {members.some((member) => member.id === currentStudentId) && (
+            <Button kind="outline" onClick={() => onLeaveTeam?.(team.id)}>Leave Team</Button>
+          )}
+          <Button kind="outline" onClick={beginEditing}>
+            <Edit3 size={15} />
+            {editing ? 'Close Settings' : 'Edit Team Settings'}
+          </Button>
+        </div>
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-3">
@@ -86,9 +103,7 @@ export default function MyTeam({ teams = [], teamId, onUpdateTeam }) {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Pill tone={team.status === 'Full' ? 'gray' : 'amber'}>
-                {team.status}
-              </Pill>
+              <StatusBadge status={team.status} />
               <Pill tone="blue">{team.visibility}</Pill>
             </div>
           </div>
@@ -152,8 +167,20 @@ export default function MyTeam({ teams = [], teamId, onUpdateTeam }) {
           <p className="mt-2 text-sm">Visibility: {team.visibility}</p>
           <p className="mt-2 text-sm">Status: {team.status}</p>
           <p className="mt-2 text-sm">Leader: {currentLeader?.name || 'Not assigned'}</p>
+          <p className="mt-2 text-sm">Supervisor: {team.supervisor?.name || 'Not assigned'}</p>
         </Card>
       </div>
+
+      <SupervisorRequestPanel
+        team={team}
+        supervisors={supervisors}
+        teams={teams}
+        currentStudentId={currentStudentId}
+        request={supervisorRequest}
+        onSubmit={(preferredSupervisorIds) =>
+          onSubmitSupervisorRequest?.(team.id, preferredSupervisorIds)
+        }
+      />
 
       {editing && draft && (
         <Card className="mt-5 space-y-4 p-5">
@@ -167,8 +194,7 @@ export default function MyTeam({ teams = [], teamId, onUpdateTeam }) {
           </Field>
 
           <Field label="Description">
-            <textarea
-              className="w-full rounded-lg border p-3 text-sm"
+            <Textarea
               rows="3"
               value={draft.description || ''}
               onChange={(event) =>

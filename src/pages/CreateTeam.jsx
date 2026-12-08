@@ -6,7 +6,9 @@ import {
   Card,
   Field,
   Input,
+  Radio,
   Select,
+  Textarea,
 } from '../components/ui/index.jsx';
 
 // Available team visibility options
@@ -16,7 +18,7 @@ const visibilityOptions = [
   'Invite Only',
 ];
 
-export default function CreateTeam({ onCreate }) {
+export default function CreateTeam({ onCreate, profile }) {
 
   // Team Form State
   const [name, setName] = useState('AI Healthcare Team');
@@ -44,7 +46,7 @@ export default function CreateTeam({ onCreate }) {
       visibility,
       size,
       invites: invite,
-      leader: 'Mohammad Al Doghim',
+      leader: profile?.name || 'Student',
     };
 
     onCreate(teamData);
@@ -101,7 +103,7 @@ export default function CreateTeam({ onCreate }) {
         {/* Team Leader */}
         <Field label="Team Leader">
           <Input
-            value="Mohammad Al Doghim (You)"
+            value={`${profile?.name || 'Student'} (You)`}
             readOnly
           />
         </Field>
@@ -124,8 +126,7 @@ export default function CreateTeam({ onCreate }) {
                 key={option}
                 className="flex items-center gap-2 text-sm"
               >
-                <input
-                  type="radio"
+                <Radio
                   name="teamVisibility"
                   value={option}
                   checked={visibility === option}
@@ -141,13 +142,12 @@ export default function CreateTeam({ onCreate }) {
 
         {/* Team Description */}
         <Field label="Team Description">
-          <textarea
+          <Textarea
             rows="4"
             value={description}
             onChange={(event) =>
               setDescription(event.target.value)
             }
-            className="w-full rounded-lg border border-slate-300 p-3 text-sm outline-none focus:border-blue-500"
           />
         </Field>
 

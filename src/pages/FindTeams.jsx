@@ -6,6 +6,7 @@ import {
   Card,
   Input,
   Pill,
+  StatusBadge,
 } from '../components/ui/index.jsx';
 import { currentStudent } from '../data/demoData.js';
 
@@ -30,12 +31,12 @@ export default function FindTeams({
   }, [teams, searchQuery]);
 
   const handleJoin = (team) => {
-    if (team.visibility !== 'Public' || team.status === 'Full') return;
+    if (team.visibility !== 'Public' || team.status !== 'Recruiting Members') return;
     onJoinTeam?.(team.id);
   };
 
   const handleRequest = (team) => {
-    if (team.visibility !== 'Invite Only' || team.status === 'Full') return;
+    if (team.visibility !== 'Invite Only' || team.status !== 'Recruiting Members') return;
     onRequestJoin?.(team.id);
   };
 
@@ -78,7 +79,9 @@ export default function FindTeams({
 
         {visibleTeams.map((team) => {
           const members = Array.isArray(team.members) ? team.members : [];
-          const isFull = team.status === 'Full' || members.length >= team.size;
+          const effectiveStatus = members.length >= team.size ? 'Full' : team.status;
+          const isFull = effectiveStatus === 'Full';
+          const isRecruiting = effectiveStatus === 'Recruiting Members';
           const hasJoined = members.some(
             (member) => member.id === currentStudent.id,
           );
@@ -103,9 +106,7 @@ export default function FindTeams({
                     {team.name}
                   </h3>
 
-                  <Pill tone={isFull ? 'gray' : 'amber'}>
-                    {team.status}
-                  </Pill>
+                  <StatusBadge status={effectiveStatus} />
                   <Pill tone="blue">
                     {team.visibility}
                   </Pill>
@@ -113,6 +114,9 @@ export default function FindTeams({
 
                 <p className="mt-1 text-xs text-slate-500">
                   {team.domain} · {members.length}/{team.size} Members
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Supervisor: {team.supervisor?.name || 'Not assigned'}
                 </p>
 
                 <p className="mt-2 text-xs text-slate-600">
@@ -142,14 +146,14 @@ export default function FindTeams({
 
                 {team.visibility === 'Public' && (
                   <Button
-                    disabled={isFull || hasJoined}
+                    disabled={!isRecruiting || hasJoined}
                     onClick={() => handleJoin(team)}
                   >
                     {hasJoined ? 'Joined' : 'Join Team'}
                   </Button>
                 )}
 
-                {team.visibility === 'Invite Only' && (
+                {team.visibility === 'Invite Only' && isRecruiting && (
                   <Button
                     disabled={isFull || hasRequested || hasJoined}
                     onClick={() => handleRequest(team)}

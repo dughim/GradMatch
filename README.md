@@ -14,7 +14,7 @@
 - Find Teams with domain/status filters and join requests
 - Create Team, Team Details tabs, My Team / illustrative Skill Gap
 - My Requests
-- Supervisor and Department Admin starter dashboards and module placeholders
+- Supervisor and Admin starter dashboards and module placeholders
 
 ## Product rules reflected in the prototype
 - Recommendations are ranked and explainable.

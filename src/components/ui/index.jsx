@@ -1,70 +1,195 @@
 import React from 'react';
 
-export function Button({ children, onClick, kind = 'primary', className = '', disabled = false }) {
-  const styles = {
-    primary: 'bg-gold text-navy hover:bg-amber-400 shadow-sm',
-    outline: 'border border-slate-300 bg-white text-navy hover:bg-slate-50',
-    dark: 'bg-navy text-white hover:bg-navy2',
-    ghost: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
-  };
+const buttonVariants = {
+  primary: 'gm-button-primary',
+  outline: 'gm-button-outline',
+  dark: 'gm-button-dark',
+  ghost: 'gm-button-ghost',
+  danger: 'gm-button-danger',
+  success: 'gm-button-success',
+  link: 'gm-button-link',
+};
 
+const buttonSizes = {
+  sm: 'gm-button-sm',
+  md: '',
+  lg: 'gm-button-lg',
+};
+
+const pillTones = {
+  blue: 'bg-blue-100 text-blue-800',
+  green: 'bg-green-100 text-green-800',
+  amber: 'bg-amber-100 text-amber-800',
+  gray: 'bg-slate-100 text-slate-600',
+  red: 'bg-red-100 text-red-700',
+};
+
+const statusTones = {
+  active: 'green',
+  approved: 'green',
+  completed: 'green',
+  submitted: 'green',
+  joined: 'green',
+  'recruiting members': 'green',
+  pending: 'amber',
+  'request sent': 'amber',
+  'invite pending': 'amber',
+  full: 'gray',
+  inactive: 'gray',
+  'not recruiting': 'gray',
+  private: 'gray',
+  rejected: 'red',
+  declined: 'red',
+};
+
+export function Button({
+  children,
+  onClick,
+  kind = 'primary',
+  size = 'md',
+  className = '',
+  disabled = false,
+  type = 'button',
+  ...props
+}) {
   return (
     <button
+      {...props}
+      type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-40 ${styles[kind]} ${className}`}
+      className={`gm-button ${buttonVariants[kind] || buttonVariants.primary} ${buttonSizes[size] || ''} ${className}`}
     >
       {children}
     </button>
   );
 }
 
-export function Pill({ children, tone = 'blue' }) {
-  const tones = {
-    blue: 'bg-blue-100 text-blue-800',
-    green: 'bg-green-100 text-green-800',
-    amber: 'bg-amber-100 text-amber-800',
-    gray: 'bg-slate-100 text-slate-600',
-    red: 'bg-red-100 text-red-700',
-  };
-
+export function IconButton({ label, children, ...props }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ${tones[tone]}`}>
+    <Button
+      {...props}
+      kind="ghost"
+      size="sm"
+      aria-label={label}
+      className={`w-8 px-0 ${props.className || ''}`}
+    >
+      {children}
+    </Button>
+  );
+}
+
+export function NavItem({ children, Icon, active = false, badge, onClick, className = '' }) {
+  return (
+    <button
+      type="button"
+      aria-current={active ? 'page' : undefined}
+      onClick={onClick}
+      className={`gm-nav-item ${active ? 'gm-nav-item-active' : 'gm-nav-item-idle'} ${className}`}
+    >
+      {Icon && <Icon size={16} aria-hidden="true" />}
+      <span>{children}</span>
+      {badge !== undefined && <span className="ml-auto">{badge}</span>}
+    </button>
+  );
+}
+
+export function HeaderLink({ children, active = false, onClick, className = '' }) {
+  return (
+    <button
+      type="button"
+      aria-current={active ? 'page' : undefined}
+      onClick={onClick}
+      className={`gm-header-link ${active ? 'text-gold' : 'text-white'} ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function TabButton({ children, active = false, onClick, className = '' }) {
+  return (
+    <button
+      type="button"
+      aria-selected={active}
+      role="tab"
+      onClick={onClick}
+      className={`gm-tab-button ${active ? 'gm-tab-button-active' : 'gm-tab-button-idle'} ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Pill({ children, tone = 'blue', className = '' }) {
+  return (
+    <span className={`gm-pill ${pillTones[tone] || pillTones.blue} ${className}`}>
       {children}
     </span>
   );
 }
 
-export function Card({ children, className = '' }) {
-  return <div className={`rounded-xl border border-slate-200 bg-white shadow-soft ${className}`}>{children}</div>;
+export function StatusBadge({ status, className = '' }) {
+  const tone = statusTones[String(status).toLowerCase()] || 'blue';
+  return <Pill tone={tone} className={className}>{status}</Pill>;
 }
 
-export function Field({ label, children }) {
+export function Card({ children, className = '', ...props }) {
+  return <div {...props} className={`gm-card ${className}`}>{children}</div>;
+}
+
+export function CardButton({ children, className = '', ...props }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="text-xs font-semibold text-navy">{label}</span>
+    <button {...props} type="button" className={`gm-card-button ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+export function Field({ label, children, className = '' }) {
+  return (
+    <label className={`block space-y-1.5 ${className}`}>
+      <span className="gm-label">{label}</span>
       {children}
     </label>
   );
 }
 
 export function Input({ className = '', ...props }) {
+  return <input {...props} className={`gm-control ${className}`} />;
+}
+
+export function Select({ children, className = '', ...props }) {
   return (
-    <input
-      {...props}
-      className={`w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 ${className}`}
-    />
+    <select {...props} className={`gm-control ${className}`}>
+      {children}
+    </select>
   );
 }
 
-export function Select({ children, ...props }) {
+export function Textarea({ className = '', ...props }) {
+  return <textarea {...props} className={`gm-textarea ${className}`} />;
+}
+
+export function Checkbox({ className = '', ...props }) {
+  return <input {...props} type="checkbox" className={`gm-choice rounded ${className}`} />;
+}
+
+export function Radio({ className = '', ...props }) {
+  return <input {...props} type="radio" className={`gm-choice rounded-full ${className}`} />;
+}
+
+export function MetricCard({ label, value, detail, detailClassName = '' }) {
   return (
-    <select
-      {...props}
-      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-    >
-      {children}
-    </select>
+    <Card className="p-5">
+      <div className="text-xs font-semibold text-slate-500">{label}</div>
+      <div className="mt-2 text-3xl font-extrabold text-navy">{value}</div>
+      {detail && (
+        <div className={`mt-1 text-[10px] font-semibold text-slate-500 ${detailClassName}`}>
+          {detail}
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -75,11 +200,16 @@ export function Avatar({ name, size = 'md' }) {
     md: 'h-11 w-11 text-sm',
   };
 
+  const initials = String(name || 'Student')
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('');
+
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-amber-100 font-bold text-navy ${dimensions[size]}`}
-    >
-      {name.split(' ').map((part) => part[0]).slice(0, 2).join('')}
+    <div className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-amber-100 font-bold text-navy ${dimensions[size]}`}>
+      {initials}
     </div>
   );
 }
