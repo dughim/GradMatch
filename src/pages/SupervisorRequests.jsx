@@ -9,11 +9,11 @@ function SupervisorRequestCard({ request, team, supervisors, teams, onApprove, o
   const preferences = request.preferredSupervisorIds.map((id) => {
     const supervisor = supervisors.find((item) => item.id === id);
     const match = request.preferredMatches?.find((item) => item.supervisorId === id);
-    const workload = teams.filter((item) => (item.supervisorIds || (item.supervisorId ? [item.supervisorId] : [])).includes(id)).length;
+    const workload = teams.filter((item) => item.supervisorId === id).length;
     return { id, supervisor, match, workload };
   });
   const assignedSupervisor = supervisors.find((item) => item.id === request.assignedSupervisorId);
-  const canProcess = request.status === 'Pending' && !team?.supervisorId && !(team?.supervisorIds || []).length;
+  const canProcess = request.status === 'Pending' && !team?.supervisorId;
 
   return (
     <Card className="space-y-5 p-5">
@@ -73,7 +73,7 @@ function SupervisorRequestCard({ request, team, supervisors, teams, onApprove, o
               onChange={(event) => setSelectedSupervisorId(event.target.value)}
             >
               {supervisors.map((supervisor) => {
-                const workload = teams.filter((item) => (item.supervisorIds || (item.supervisorId ? [item.supervisorId] : [])).includes(supervisor.id)).length;
+                const workload = teams.filter((item) => item.supervisorId === supervisor.id).length;
                 return (
                   <option key={supervisor.id} value={supervisor.id}>
                     {supervisor.name} · {workload} assigned {workload === 1 ? 'team' : 'teams'}

@@ -3,14 +3,13 @@ import { CalendarDays, Video } from 'lucide-react';
 import { Button, Card } from '../components/ui/index.jsx';
 
 export default function MySchedule({ teams = [], supervisors = [], enhancements = {}, setPage }) {
-  const today = new Date().toISOString().slice(0, 10);
   const myTeams = teams.filter((team) => team.members?.some((member) => member.id === 'current-student'));
   const teamIds = myTeams.map((team) => team.id);
   const meetings = (enhancements.meetings || [])
-    .filter((item) => !item.cancelled && item.date >= today && (item.teamIds || [item.teamId]).some((id) => teamIds.includes(id)))
+    .filter((item) => !item.cancelled && (item.teamIds || []).some((id) => teamIds.includes(id)))
     .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`));
   const discussions = (enhancements.committees || [])
-    .filter((item) => item.discussionDate >= today && (item.teamIds || []).some((id) => teamIds.includes(id)))
+    .filter((item) => (item.teamIds || []).some((id) => teamIds.includes(id)))
     .flatMap((committee) => (committee.teamIds || []).filter((id) => teamIds.includes(id)).map((teamId) => ({ ...committee, teamId })));
 
   return (

@@ -57,7 +57,7 @@ export default function Analytics({
   ]);
   const supervisorRows = supervisors.map((supervisor) => [
     supervisor.name,
-    teams.filter((team) => (team.supervisorIds || (team.supervisorId ? [team.supervisorId] : [])).includes(supervisor.id)).length,
+    teams.filter((team) => team.supervisorId === supervisor.id).length,
   ]);
   const totalCapacity = teams.reduce((total, team) => total + Number(team.size || 0), 0);
   const currentMembership = teams.reduce((total, team) => total + team.members.length, 0);

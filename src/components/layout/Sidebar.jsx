@@ -18,20 +18,20 @@ const studentLinks = [
   ['Find Teammates', Users],
   ['Find Teams', UsersRound],
   ['My Requests', Mail],
-  ['My Schedule', 'My Schedule', ClipboardList],
   ['My Team', Briefcase],
+  ['My Schedule', 'My Schedule', ClipboardList],
   ['Profile', User],
 ];
 
 const supervisorLinks = [
-  ['Supervisor Dashboard', 'Dashboard', Home],
+  ['Supervisor Dashboard', 'Supervisor Dashboard', Home],
   ['My Teams', 'My Teams', Users],
-  ['Evaluations', 'Evaluations', ClipboardCheck],
+  ['My Evaluation', 'Evaluations', ClipboardCheck],
   ['Profile', 'Profile', User],
 ];
 
 const adminLinks = [
-  ['Admin Dashboard', 'Dashboard', Home],
+  ['Admin Dashboard', 'Admin Dashboard', Home],
   ['Students', 'Students', Users],
   ['Teams', 'Teams', UsersRound],
   ['Supervisors', 'Supervisors', User],

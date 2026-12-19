@@ -5,6 +5,8 @@ import { Button, Card, Pill } from '../components/ui/index.jsx';
 const profileFields = [
   ['Department', 'department'],
   ['Academic Position / Title', 'academicPosition'],
+  ['Academic Rank', 'supervisorRank'],
+  ['Campus Office Location', 'officeLocation'],
   ['Specialization', 'specialization'],
   ['Project Work Type', 'workType'],
   ['Research Interests', 'researchInterests'],

@@ -10,7 +10,7 @@ import {
 } from '../components/ui/index.jsx';
 import { currentStudent } from '../data/demoData.js';
 
-const visibilityOptions = ['All Teams', 'Public', 'Invite Only'];
+const visibilityOptions = ['All Teams', 'Public', 'Request Only'];
 
 export default function FindTeams({
   teams = [],
@@ -28,20 +28,20 @@ export default function FindTeams({
       const matchesSearch = team.name
         ?.toLowerCase()
         .includes(searchQuery.toLowerCase());
-      const matchesVisibility =
-        visibilityFilter === 'All Teams' || team.visibility === visibilityFilter;
+      const isRequestOnly = team.status === 'Request Only' || team.status === 'Recruiting Members' && team.joinMode === 'Request Only';
+      const matchesVisibility = visibilityFilter === 'All Teams' || (visibilityFilter === 'Public' ? team.visibility === 'Public' : isRequestOnly);
 
       return matchesSearch && matchesVisibility;
     });
   }, [teams, searchQuery, visibilityFilter]);
 
   const handleJoin = (team) => {
-    if (team.visibility !== 'Public' || team.joinMode === 'Request Only' || team.joinMode === 'Closed' || team.status !== 'Recruiting Members') return;
+    if (team.visibility !== 'Public' || team.status !== 'Recruiting Members') return;
     onJoinTeam?.(team.id);
   };
 
   const handleRequest = (team) => {
-    if (!(team.visibility === 'Invite Only' || team.joinMode === 'Request Only') || team.status !== 'Recruiting Members') return;
+    if (!(team.status === 'Request Only' || team.joinMode === 'Request Only' || team.visibility === 'Invite Only' || team.visibility === 'Public') || team.status === 'Full') return;
     onRequestJoin?.(team.id);
   };
 
@@ -110,20 +110,11 @@ export default function FindTeams({
           const members = Array.isArray(team.members) ? team.members : [];
           const effectiveStatus = members.length >= team.size ? 'Full' : team.status;
           const isFull = effectiveStatus === 'Full';
-          const isRecruiting = effectiveStatus === 'Recruiting Members';
+          const isRecruiting = effectiveStatus === 'Recruiting Members' || effectiveStatus === 'Request Only';
           const hasJoined = members.some(
             (member) => member.id === currentStudent.id,
           );
-          const belongsToAnotherTeam = teams.some((otherTeam) => otherTeam.id !== team.id
-            && otherTeam.members?.some((member) => member.id === currentStudent.id));
-          const hasRequested = teamRequests.some((request) =>
-            typeof request === 'string'
-              ? request === team.id
-              : request?.teamId === team.id
-                && request?.studentId === currentStudent.id
-                && request?.status === 'Pending');
-          const directJoin = team.visibility === 'Public' && !['Request Only', 'Closed'].includes(team.joinMode);
-          const canRequest = team.visibility === 'Invite Only' || team.joinMode === 'Request Only';
+          const hasRequested = teamRequests.some((request) => typeof request === 'string' ? request === team.id : request.teamId === team.id && request.studentId === currentStudent.id);
 
           return (
             <Card
@@ -145,16 +136,14 @@ export default function FindTeams({
                   </h3>
 
                   <StatusBadge status={effectiveStatus} />
-                  <Pill tone="blue">
-                    {team.visibility}
-                  </Pill>
+                  {(team.status === 'Request Only' || team.joinMode === 'Request Only' || team.visibility === 'Invite Only') && <Pill tone="blue">Request Only</Pill>}
                 </div>
 
                 <p className="mt-1 text-xs text-slate-500">
                   {team.domain} · {members.length}/{team.size} Members
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Supervisor: {team.assignedSupervisors?.length ? team.assignedSupervisors.map((supervisor) => supervisor.name).join(', ') : team.supervisor?.name || 'Not assigned'}
+                  Supervisor: {team.supervisor?.name || 'Not assigned'}
                 </p>
 
                 <p className="mt-2 text-xs text-slate-600">
@@ -182,18 +171,18 @@ export default function FindTeams({
                   View Team
                 </Button>
 
-                {directJoin && (
+                {team.visibility === 'Public' && team.joinMode !== 'Request Only' && team.status !== 'Request Only' && (
                   <Button
-                    disabled={!isRecruiting || hasJoined || belongsToAnotherTeam}
+                    disabled={!isRecruiting || hasJoined}
                     onClick={() => handleJoin(team)}
                   >
                     {hasJoined ? 'Joined' : 'Join Team'}
                   </Button>
                 )}
 
-                {canRequest && isRecruiting && (
+                {(team.status === 'Request Only' || team.joinMode === 'Request Only' || team.visibility === 'Invite Only') && isRecruiting && (
                   <Button
-                    disabled={isFull || hasRequested || hasJoined || belongsToAnotherTeam}
+                    disabled={isFull || hasRequested || hasJoined}
                     onClick={() => handleRequest(team)}
                   >
                     {hasRequested ? 'Request Sent' : 'Request to Join'}
@@ -219,7 +208,7 @@ export default function FindTeams({
             </h3>
 
             <p className="mt-1 text-sm text-slate-500">
-              Try changing the visibility filter or searching with a different team name.
+              Try another filter or search with a different team name.
             </p>
           </Card>
         )}

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button, IconButton, Pill, TabButton } from '../ui/index.jsx';
 import StudentProfileModal from './StudentProfileModal.jsx';
-import { getSkillSummary } from '../../data/studentSkills.js';
 
 export default function SupervisorTeamDetailsModal({ team, defaultTab = 'description', onClose }) {
   const [activeTab, setActiveTab] = useState(defaultTab);
@@ -98,7 +97,7 @@ export default function SupervisorTeamDetailsModal({ team, defaultTab = 'descrip
                 <div className="rounded-lg border p-3">
                   <div className="text-[10px] font-bold uppercase text-slate-500">Supervisor</div>
                   <p className="mt-1 text-sm font-semibold text-navy">
-                    {team.assignedSupervisors?.length ? team.assignedSupervisors.map((supervisor) => supervisor.name).join(', ') : team.supervisor?.name || 'Not assigned'}
+                    {team.supervisor?.name || 'Not assigned'}
                   </p>
                 </div>
                 <div className="rounded-lg border p-3">
@@ -133,7 +132,7 @@ export default function SupervisorTeamDetailsModal({ team, defaultTab = 'descrip
                         {member.major} · {member.year}<br />GPA {member.gpa || '—'}
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">
-                        {getSkillSummary(member.skills)}
+                        {(member.skills || []).map(skill => typeof skill === 'string' ? skill : `${skill.name} (${skill.proficiency})`).join(', ')}
                       </td>
                       <td className="px-4 py-3">
                         <Pill tone={member.role === 'Team Leader' ? 'amber' : 'gray'}>

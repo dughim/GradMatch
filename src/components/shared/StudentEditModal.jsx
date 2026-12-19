@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Card, Field, Input, Select, Textarea } from '../ui/index.jsx';
 
-const asText = (value) => Array.isArray(value) ? value.join(', ') : value || '';
+const asText = (value) => Array.isArray(value) ? value.map(item => typeof item === 'string' ? item : item.name).join(', ') : value || '';
 const asList = (value) => value.split(',').map((item) => item.trim()).filter(Boolean);
 
 export default function StudentEditModal({ student, onClose, onSave }) {
@@ -19,7 +19,7 @@ export default function StudentEditModal({ student, onClose, onSave }) {
     event.preventDefault();
     onSave({
       ...form,
-      skills: asList(form.skills),
+      skills: asList(form.skills).map(name => { const previous = (student.skills || []).find(item => (typeof item === 'string' ? item : item.name).toLowerCase() === name.toLowerCase()); return { name, proficiency: typeof previous === 'string' ? 'Beginner' : previous?.proficiency || 'Beginner' }; }),
       interests: asList(form.interests),
       name: form.name.trim(),
       universityId: (form.universityId || '').trim(),

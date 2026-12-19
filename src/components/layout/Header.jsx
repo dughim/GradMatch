@@ -12,7 +12,7 @@ const studentNavigationLinks = [
 const supervisorNavigationLinks = [
   ['Home', 'Supervisor Dashboard'],
   ['My Teams', 'My Teams'],
-  ['Evaluation Team', 'Evaluations'],
+  ['My Evaluation', 'Evaluations'],
   ['Profile', 'Profile'],
 ];
 

@@ -12,7 +12,6 @@ import {
 } from '../components/ui/index.jsx';
 
 import StudentProfileModal from '../components/shared/StudentProfileModal.jsx';
-import { normalizeStudentSkills } from '../data/studentSkills.js';
 
 export default function FindTeammates({
   people,
@@ -126,9 +125,9 @@ export default function FindTeammates({
 
                     {/* Student Skills */}
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {normalizeStudentSkills(person.skills).map((skill) => (
-                        <Pill key={skill.name} tone="blue">
-                          {skill.name} · {skill.proficiency}
+                      {person.skills.map((skill) => (
+                        <Pill key={typeof skill === 'string' ? skill : skill.name} tone="blue">
+                          {typeof skill === 'string' ? skill : `${skill.name} (${skill.proficiency})`}
                         </Pill>
                       ))}
                     </div>

@@ -77,6 +77,8 @@ export default function SupervisorProfileWizard({ profile, onSave }) {
               <Field label="University Email"><Input type="email" value={form.email || ''} onChange={(event) => update('email', event.target.value)} /></Field>
               <Field label="Department"><Input value={form.department || ''} onChange={(event) => update('department', event.target.value)} /></Field>
               <Field label="Academic Position / Title"><Input value={form.academicPosition || ''} onChange={(event) => update('academicPosition', event.target.value)} /></Field>
+              <Field label="Academic Rank"><Select value={form.supervisorRank || 'Assistant Professor'} onChange={(event) => update('supervisorRank', event.target.value)}><option>Professor</option><option>Associate Professor</option><option>Assistant Professor</option><option>Lecturer</option></Select></Field>
+              <Field label="Campus Office Location"><Input value={form.officeLocation || ''} onChange={(event) => update('officeLocation', event.target.value)} placeholder="Building, floor, and office number" /></Field>
               <Field label="Phone Number"><Input type="tel" value={form.phone || ''} onChange={(event) => update('phone', event.target.value)} placeholder="+962..." /></Field>
               <Field label="Project Work Type">
                 <Select value={form.workType || 'Application'} onChange={(event) => update('workType', event.target.value)}>
@@ -135,7 +137,8 @@ export default function SupervisorProfileWizard({ profile, onSave }) {
               <Card className="bg-skysoft p-4 shadow-none">
                 <h3 className="font-bold text-navy">Personal & Academic Information</h3>
                 <p className="mt-2 text-sm text-slate-700">{form.name} · {form.email}</p>
-                <p className="mt-1 text-sm text-slate-700">{form.department || 'Department not provided'} · {form.academicPosition || 'Position not provided'}</p>
+                <p className="mt-1 text-sm text-slate-700">{form.department || 'Department not provided'} · {form.academicPosition || 'Position not provided'} · {form.supervisorRank || 'Assistant Professor'}</p>
+                <p className="mt-1 text-sm text-slate-700">Office: {form.officeLocation || 'Not provided'}</p>
                 <p className="mt-1 text-sm text-slate-700">Project work: {form.workType}</p>
                 <div className="mt-3 flex items-center gap-3">
                   {form.email && (

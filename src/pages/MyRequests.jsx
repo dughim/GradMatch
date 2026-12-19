@@ -1,5 +1,14 @@
+
 import React, { useMemo, useState } from 'react';
-import { Avatar, Button, Card, Field, Pill, Select, StatusBadge } from '../components/ui/index.jsx';
+
+import {
+  Avatar,
+  Card,
+  Field,
+  Pill,
+  StatusBadge,
+  Select,
+} from '../components/ui/index.jsx';
 
 export default function MyRequests({
   requests = [],
@@ -9,88 +18,165 @@ export default function MyRequests({
   currentStudentId,
   onDecideTeamRequest,
 }) {
-  const [direction, setDirection] = useState('Outgoing');
-  const [kind, setKind] = useState('All');
-  const visibleTeamRequests = useMemo(() => teamRequests.filter((request) => {
-    if (!request || typeof request !== 'object') return direction === 'Outgoing' && kind !== 'Member';
-    const team = teams.find((item) => item.id === request.teamId);
-    const isLeader = team?.members.some((member) => member.id === currentStudentId && member.role === 'Team Leader');
-    const isIncoming = (request.type === 'Invitation' && request.studentId === currentStudentId)
-      || (request.type !== 'Invitation' && isLeader);
-    const matchesDirection = direction === 'Incoming' ? isIncoming : !isIncoming;
-    const matchesKind = kind === 'All' || kind === 'Team';
-    return matchesDirection && matchesKind;
-  }), [teamRequests, teams, currentStudentId, direction, kind]);
-  const visibleMatchRequests = direction === 'Outgoing' && (kind === 'All' || kind === 'Member') ? requests : [];
+  // Filter States
+  const [requestDirection, setRequestDirection] = useState('Outgoing');
+  const [requestKind, setRequestKind] = useState('All');
 
-  const getRequestTeam = (request) => teams.find((team) => team.id === request?.teamId);
-  const getStudent = (studentId) => people.find((person) => person.id === studentId);
-  const isIncomingRequest = (request) => {
-    if (!request || typeof request !== 'object') return false;
-    const team = getRequestTeam(request);
-    return (request.type === 'Invitation' && request.studentId === currentStudentId)
-      || (request.type !== 'Invitation' && team?.members.some((member) => member.id === currentStudentId && member.role === 'Team Leader'));
+  // Find student information by ID
+  const getPersonById = (id) => {
+    return people.find((person) => person.id === id);
   };
+
+  // Find team information by ID
+  const getTeamById = (id) => {
+    return teams.find((team) => team.id === id);
+  };
+
+  // Filter outgoing member requests
+  const outgoingMemberRequests = useMemo(() => {
+    if (
+      requestDirection !== 'Outgoing' ||
+      (requestKind !== 'All' && requestKind !== 'Member')
+    ) {
+      return [];
+    }
+
+    return requests;
+  }, [requests, requestDirection, requestKind]);
+
+  // Filter outgoing team requests
+  const outgoingTeamRequests = useMemo(() => {
+    if (
+      requestDirection !== 'Outgoing' ||
+      (requestKind !== 'All' && requestKind !== 'Team')
+    ) {
+      return [];
+    }
+
+    return teamRequests.filter((item) => typeof item === 'string' || (item && item.studentId === currentStudentId));
+  }, [teamRequests, requestDirection, requestKind]);
+
+  // Determine whether outgoing requests exist
+  const incomingTeamRequests = teamRequests.filter((request) => request && typeof request === 'object' && request.status === 'Pending' && ((request.type === 'Invitation' && request.studentId === currentStudentId) || (request.type !== 'Invitation' && teams.some(team => team.id === request.teamId && team.members?.some(member => member.id === currentStudentId && member.role === 'Team Leader')))));
+  const hasOutgoingRequests = outgoingMemberRequests.length > 0 || outgoingTeamRequests.length > 0;
 
   return (
     <div>
+
+      {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-extrabold text-navy">My Requests</h1>
-        <p className="mt-1 text-sm text-slate-500">Track member matches, team invitations, and requests to join a team.</p>
+        <h1 className="text-2xl font-extrabold text-navy">
+          My Requests
+        </h1>
+
+        <p className="mt-1 text-sm text-slate-500">
+          Track incoming and outgoing requests by team or member.
+        </p>
       </div>
 
+      {/* Request Filters */}
       <Card className="mt-5 grid gap-3 p-4 sm:grid-cols-2">
+
+        {/* Request Direction */}
         <Field label="Request direction">
-          <Select value={direction} onChange={(event) => setDirection(event.target.value)}>
-            <option>Incoming</option><option>Outgoing</option>
+          <Select
+            value={requestDirection}
+            onChange={(event) =>
+              setRequestDirection(event.target.value)
+            }
+          >
+            <option value="Incoming">Incoming</option>
+            <option value="Outgoing">Outgoing</option>
           </Select>
         </Field>
+
+        {/* Request Type */}
         <Field label="Request type">
-          <Select value={kind} onChange={(event) => setKind(event.target.value)}>
-            <option>All</option><option value="Member">Member</option><option value="Team">Team</option>
+          <Select
+            value={requestKind}
+            onChange={(event) =>
+              setRequestKind(event.target.value)
+            }
+          >
+            <option value="All">All</option>
+            <option value="Member">Member</option>
+            <option value="Team">Team</option>
           </Select>
         </Field>
+
       </Card>
 
+      {/* Requests List */}
       <div className="mt-4 space-y-3">
-        {visibleMatchRequests.map((personId) => {
-          const person = getStudent(personId);
-          return <Card key={`match-${personId}`} className="flex items-center justify-between gap-3 p-4">
-            <div className="flex items-center gap-3"><Avatar name={person?.name || 'Student'} /><div><b className="text-sm text-navy">{person?.name || 'Student'}</b><p className="text-xs text-slate-500">Student match request</p></div></div>
-            <StatusBadge status="Pending" />
-          </Card>;
+
+        {/* Outgoing Member Requests */}
+        {outgoingMemberRequests.map((personId) => {
+          const person = getPersonById(personId);
+
+          return (
+            <Card
+              key={personId}
+              className="flex items-center justify-between p-4"
+            >
+
+              <div className="flex items-center gap-3">
+
+                <Avatar
+                  name={person?.name || 'Student'}
+                />
+
+                <div>
+                  <div className="text-sm font-bold text-navy">
+                    {person?.name || 'Student'}
+                  </div>
+
+                  <div className="text-xs text-slate-500">
+                    Member request
+                  </div>
+                </div>
+
+              </div>
+
+              <StatusBadge status="Pending" />
+
+            </Card>
+          );
         })}
 
-        {visibleTeamRequests.map((request) => {
-          if (typeof request === 'string') {
-            const team = teams.find((item) => item.id === request);
-            return <Card key={`legacy-${request}`} className="flex items-center justify-between gap-3 p-4"><div><b className="text-sm text-navy">{team?.name || 'Team'}</b><p className="text-xs text-slate-500">Team request</p></div><StatusBadge status="Pending" /></Card>;
-          }
-          const team = getRequestTeam(request);
-          const student = getStudent(request.studentId);
-          const incoming = isIncomingRequest(request);
-          const title = request.type === 'Invitation'
-            ? incoming ? `Invitation to ${team?.name || 'a team'}` : `Invitation sent to ${student?.name || 'student'}`
-            : incoming ? `${student?.name || 'Student'} requested to join ${team?.name || 'your team'}` : `Request to join ${team?.name || 'team'}`;
-          const canAcceptOrReject = request.status === 'Pending'
-            && ((request.type === 'Invitation' && incoming)
-              || (request.type !== 'Invitation' && incoming));
-          return <Card key={request.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="min-w-0"><b className="text-sm text-navy">{title}</b><p className="mt-1 text-xs text-slate-500">{request.type} · {request.createdAt ? new Date(request.createdAt).toLocaleDateString() : 'Date not recorded'}</p></div>
-            <div className="flex items-center gap-2"><StatusBadge status={request.status} />
-              {canAcceptOrReject && <>
-                <Button size="sm" onClick={() => onDecideTeamRequest?.(request.id, 'Accepted')}>{request.type === 'Invitation' ? 'Accept' : 'Approve'}</Button>
-                <Button size="sm" kind="outline" onClick={() => onDecideTeamRequest?.(request.id, 'Rejected')}>{request.type === 'Invitation' ? 'Decline' : 'Reject'}</Button>
-              </>}
-            </div>
-          </Card>;
+        {/* Outgoing Team Requests */}
+        {outgoingTeamRequests.map((request) => {
+          const teamId = typeof request === 'string' ? request : request.teamId;
+          const team = getTeamById(teamId);
+
+          return (
+            <Card
+              key={teamId}
+              className="flex items-center justify-between p-4"
+            >
+
+              <div className="text-sm font-bold text-navy">
+                {team?.name || 'New team'}
+              </div>
+
+              <StatusBadge status="Pending" />
+
+            </Card>
+          );
         })}
 
-        {!visibleMatchRequests.length && !visibleTeamRequests.length && <Card className="p-8 text-center">
-          <Pill tone="gray">No requests</Pill>
-          <p className="mt-2 text-sm text-slate-500">There are no {direction.toLowerCase()} requests in this category.</p>
-        </Card>}
+        {/* Incoming Requests Empty State */}
+        {requestDirection === 'Incoming' && incomingTeamRequests.map(request => { const team = getTeamById(request.teamId); const invitation = request.type === 'Invitation'; return <Card key={request.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><b>{invitation ? request.requesterName || 'Team leader' : request.studentName}</b><p className="text-xs text-slate-500">{invitation ? `Invited you to join ${team?.name || 'a team'}` : `Requested to join ${team?.name || 'your team'}`}</p></div><div className="flex gap-2"><button className="rounded-lg bg-navy px-3 py-2 text-xs font-bold text-white" onClick={()=>onDecideTeamRequest?.(request.id,'Approved')}>{invitation ? 'Accept' : 'Approve'}</button><button className="rounded-lg border px-3 py-2 text-xs font-bold" onClick={()=>onDecideTeamRequest?.(request.id,'Rejected')}>{invitation ? 'Decline' : 'Reject'}</button></div></Card>; })}
+        {requestDirection === 'Incoming' && !incomingTeamRequests.length && <Card className="p-8 text-center text-sm text-slate-500">No incoming requests for your teams.</Card>}
+
+        {/* Outgoing Requests Empty State */}
+        {requestDirection === 'Outgoing' && !hasOutgoingRequests && (
+          <Card className="p-8 text-center text-sm text-slate-500">
+            No outgoing requests yet.
+          </Card>
+        )}
+
       </div>
+
     </div>
   );
 }

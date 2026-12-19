@@ -10,6 +10,7 @@ export default function Teams({
   supervisors = [],
   enhancements = {},
   onUpdateTeam,
+  onAssignSupervisor,
   onAssignSupervisors,
 }) {
   const [query, setQuery] = useState('');
@@ -20,8 +21,7 @@ export default function Teams({
   const [draft, setDraft] = useState(null);
 
   const activeTeam = teams.find((team) => team.id === activeTeamId);
-  const assignmentClosed = enhancements.supervisorAssignmentDeadline
-    && Date.now() > new Date(enhancements.supervisorAssignmentDeadline).getTime();
+  const assignmentClosed = enhancements.supervisorAssignmentDeadline && Date.now() > new Date(enhancements.supervisorAssignmentDeadline).getTime();
   const visibleTeams = useMemo(
     () => teams.filter((team) => {
       const memberNames = team.members.map((member) => member.name).join(' ');
@@ -83,7 +83,7 @@ export default function Teams({
               <tr className="border-b bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3">Team</th>
                 <th className="px-4 py-3">Members</th>
-                <th className="px-4 py-3">Visibility & Status</th>
+                <th className="px-4 py-3">Team Status</th>
                 <th className="px-4 py-3">Supervisor Assignment</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -119,8 +119,7 @@ export default function Teams({
                       </div>
                     </td>
                     <td className="min-w-40 px-4 py-4">
-                      <Pill tone="blue">{team.visibility}</Pill>
-                      <div className="mt-2"><StatusBadge status={status} /></div>
+                      <StatusBadge status={status === 'Recruiting Members' ? 'Request Only' : status} />
                     </td>
                     <td className="min-w-52 px-4 py-4">
                       <select
@@ -128,17 +127,19 @@ export default function Teams({
                         multiple
                         value={team.supervisorIds || (team.supervisorId ? [team.supervisorId] : [])}
                         disabled={members.length !== Number(team.size) || assignmentClosed}
-                        onChange={(event) => onAssignSupervisors?.(team.id, [...event.target.selectedOptions].map((option) => option.value))}
-                        className="min-h-24 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm"
+                        onChange={(event) => onAssignSupervisors?.(team.id, [...event.target.selectedOptions].map(option => option.value))}
+                        className="min-h-24 w-full rounded-lg border border-slate-200 p-2 text-sm"
                       >
-                        {supervisors.map((supervisor) => <option key={supervisor.id} value={supervisor.id}>{supervisor.name}</option>)}
+                        {supervisors.map((supervisor) => (
+                          <option key={supervisor.id} value={supervisor.id}>{supervisor.name}</option>
+                        ))}
                       </select>
                       <div className="mt-1 text-[10px] text-slate-500">Select one or more supervisors (Ctrl/Cmd for multiple).</div>
                       {members.length !== Number(team.size) ? (
                         <div className="mt-1 text-[10px] font-semibold text-slate-500">
                           Complete team membership before assigning a supervisor.
                         </div>
-                      ) : !(team.supervisorIds || (team.supervisorId ? [team.supervisorId] : [])).length && (
+                      ) : !team.supervisorId && (
                         <div className="mt-1 text-[10px] font-semibold text-amber-700">
                           Waiting for assignment
                         </div>
@@ -197,7 +198,7 @@ export default function Teams({
                 </p>
               </div>
               <div className="flex gap-2">
-                <Pill tone="blue">{activeTeam.visibility}</Pill>
+                
                 <StatusBadge status={activeTeam.status} />
               </div>
             </div>
@@ -205,7 +206,7 @@ export default function Teams({
             <p className="mt-4 text-sm leading-6 text-slate-700">{activeTeam.description}</p>
             <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
               <b className="text-navy">Supervisor:</b>{' '}
-              <span className="text-slate-600">{activeTeam.assignedSupervisors?.length ? activeTeam.assignedSupervisors.map((supervisor) => supervisor.name).join(', ') : activeTeam.supervisor?.name || 'Not assigned'}</span>
+              <span className="text-slate-600">{activeTeam.supervisor?.name || 'Not assigned'}</span>
             </div>
 
             <h3 className="mt-5 font-bold text-navy">Team Members</h3>
