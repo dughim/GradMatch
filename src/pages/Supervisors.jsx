@@ -49,7 +49,7 @@ export default function Supervisors({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {visibleSupervisors.map((supervisor) => {
-          const assignedTeams = teams.filter((team) => team.supervisorId === supervisor.id);
+          const assignedTeams = teams.filter((team) => (team.supervisorIds || (team.supervisorId ? [team.supervisorId] : [])).includes(supervisor.id));
           const interests = supervisor.researchInterests || supervisor.interests || 'Not provided';
 
           return (

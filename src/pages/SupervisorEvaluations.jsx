@@ -27,7 +27,7 @@ export default function SupervisorEvaluations({
         <div>
           <h1 className="text-2xl font-extrabold text-navy">Evaluation Teams</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Evaluate assigned project groups using the department rubric (scored out of 40).
+            Evaluate each student on assigned teams using the department rubric (scored out of 60).
           </p>
         </div>
 
@@ -59,7 +59,7 @@ export default function SupervisorEvaluations({
                 <th className="px-5 py-3.5">Project Title</th>
                 <th className="px-5 py-3.5">Primary Supervisor</th>
                 <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5">Score (/ 40)</th>
+                <th className="px-5 py-3.5">Team Average (/ 60)</th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -83,9 +83,9 @@ export default function SupervisorEvaluations({
                     </td>
                     <td className="px-5 py-4 font-extrabold text-navy">
                       {isSubmitted ? (
-                        <>{team.score} <span className="text-xs font-semibold text-slate-500">/ 40</span></>
+                        <>{Number(team.score).toFixed(1)} <span className="text-xs font-semibold text-slate-500">/ 60</span></>
                       ) : (
-                        <span className="text-xs font-medium text-slate-400">— / 40</span>
+                        <span className="text-xs font-medium text-slate-400">— / 60</span>
                       )}
                     </td>
                     <td className="px-5 py-4 text-right">

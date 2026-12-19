@@ -1,6 +1,7 @@
 import React from 'react';
 import { ClipboardCheck, UsersRound } from 'lucide-react';
 import { Card, CardButton, MetricCard, Pill } from '../components/ui/index.jsx';
+import SupervisorOperations from '../components/shared/SupervisorOperations.jsx';
 
 const maxSupervisedTeams = 4;
 
@@ -9,6 +10,14 @@ export default function SupervisorDashboard({
   supervisedTeams = [],
   evaluationTeams = [],
   profile,
+  allTeams = [],
+  people = [],
+  enhancements = {},
+  submissions = [],
+  onSaveWorkload,
+  onSubmitRecommendation,
+  onSaveMeeting,
+  onSaveCommitteeScore,
 }) {
   const pendingCount = evaluationTeams.filter(
     (team) => team.status === 'Pending',
@@ -33,7 +42,7 @@ export default function SupervisorDashboard({
     {
       label: 'Pending Evaluations',
       value: pendingCount,
-      detail: 'Awaiting rubric score (/ 40)',
+      detail: 'Awaiting individual assessment (/ 60)',
       detailTone: 'text-amber-700',
     },
     {
@@ -56,7 +65,7 @@ export default function SupervisorDashboard({
     {
       title: 'Evaluation Teams',
       description:
-        'Review assigned project groups and submit rubric evaluations scored out of 40.',
+        'Review assigned project groups and submit individual evaluations scored out of 60.',
       destination: 'Evaluations',
       detail: `${pendingCount} evaluations pending`,
       Icon: ClipboardCheck,
@@ -116,6 +125,19 @@ export default function SupervisorDashboard({
           </CardButton>
         ))}
       </div>
+
+      <SupervisorOperations
+        profile={profile}
+        people={people}
+        supervisedTeams={supervisedTeams}
+        allTeams={allTeams}
+        enhancements={enhancements}
+        submissions={submissions}
+        onSaveWorkload={onSaveWorkload}
+        onSubmitRecommendation={onSubmitRecommendation}
+        onSaveMeeting={onSaveMeeting}
+        onSaveCommitteeScore={onSaveCommitteeScore}
+      />
     </div>
   );
 }

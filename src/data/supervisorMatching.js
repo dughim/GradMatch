@@ -1,3 +1,5 @@
+import { getSkillNames } from './studentSkills.js';
+
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'in', 'into',
   'is', 'it', 'of', 'on', 'or', 'our', 'project', 'team', 'the', 'their', 'to',
@@ -46,7 +48,7 @@ export function rankSupervisorsForTeam(team, supervisors = [], teams = []) {
 
   const projectTerms = termsFrom([team.domain, team.description, team.tags || []]);
   const memberTerms = termsFrom((team.members || []).flatMap((member) => [
-    member.skills || [],
+    getSkillNames(member.skills),
     member.interests || [],
     member.preferences || '',
   ]));
@@ -66,7 +68,7 @@ export function rankSupervisorsForTeam(team, supervisors = [], teams = []) {
     const profileOverlap = overlap(memberTerms, supervisorFocus);
     const supervisorWorkTypes = workTypeTerms([usableWorkType(supervisor.workType)]);
     const workOverlap = overlap(teamWorkTypes, supervisorWorkTypes);
-    const workload = teams.filter((item) => item.supervisorId === supervisor.id).length;
+    const workload = teams.filter((item) => (item.supervisorIds || [item.supervisorId]).includes(supervisor.id)).length;
     const workloadScore = Math.max(0, 1 - workload / 4);
     const workTypeScore = teamWorkTypes.size && supervisorWorkTypes.size
       ? workOverlap.score

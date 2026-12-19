@@ -49,7 +49,7 @@ export default function SupervisorRequestPanel({
             <h2 className="font-bold text-navy">Supervisor Assignment</h2>
             <p className="mt-1 text-sm text-slate-500">
               {team.supervisor
-                ? `Assigned to ${team.supervisor.name}.`
+                ? `Assigned to ${(team.assignedSupervisors?.length ? team.assignedSupervisors : [team.supervisor]).map((supervisor) => supervisor.name).join(', ')}.`
                 : isComplete
                   ? 'Review ranked supervisor matches for your completed team.'
                   : `Complete all ${team.size} team places to request a supervisor.`}
@@ -63,7 +63,7 @@ export default function SupervisorRequestPanel({
         <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-navy">
             <BadgeCheck size={17} className="text-green-700" />
-            {team.supervisor.name}
+            {(team.assignedSupervisors?.length ? team.assignedSupervisors : [team.supervisor]).map((supervisor) => supervisor.name).join(', ')}
           </div>
           <div className="mt-2 grid gap-2 text-xs text-slate-600 sm:grid-cols-2">
             <p><b>Academic position:</b> {team.supervisor.academicPosition || 'Not provided'}</p>

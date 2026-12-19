@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Edit3 } from 'lucide-react';
 import {
   Avatar,
@@ -13,6 +13,7 @@ import {
 } from '../components/ui/index.jsx';
 import { currentStudentId } from '../data/demoData.js';
 import SupervisorRequestPanel from '../components/shared/SupervisorRequestPanel.jsx';
+import { getSkillSummary } from '../data/studentSkills.js';
 
 export default function MyTeam({
   teams = [],
@@ -22,13 +23,31 @@ export default function MyTeam({
   onSubmitSupervisorRequest,
   onUpdateTeam,
   onLeaveTeam,
+  enhancements = {},
+  submissions = [],
+  people = [],
+  onInviteStudent,
+  onSubmitFinalProject,
 }) {
-  const team = teams.find((item) => item.id === teamId) || teams[0];
+  const team = teams.find((item) => item.id === teamId);
   const members = Array.isArray(team?.members) ? team.members : [];
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
+  const [studentSearch, setStudentSearch] = useState('');
+  const [submissionFile, setSubmissionFile] = useState(null);
   const currentLeader = members.find((member) => member.role === 'Team Leader');
   const memberPair = members.slice(0, 2);
+  const teamMemberIds = new Set(members.map((member) => member.id));
+  const studentIdsInOtherTeams = new Set(teams
+    .filter((item) => item.id !== team?.id)
+    .flatMap((item) => item.members.map((member) => member.id)));
+  const availableStudents = useMemo(() => people.filter((person) =>
+    !teamMemberIds.has(person.id)
+    && !studentIdsInOtherTeams.has(person.id)
+    && `${person.name} ${person.universityId || ''} ${person.email || ''}`
+      .toLowerCase().includes(studentSearch.trim().toLowerCase())),
+  [people, teams, team?.id, studentSearch]);
+  const submission = submissions.find((item) => item.teamId === team?.id);
 
   const beginEditing = () => {
     if (editing) {
@@ -122,9 +141,9 @@ export default function MyTeam({
                   <div className="text-xs text-slate-500">
                     {member.role || 'Member'}
                   </div>
-                  {member.skills?.length > 0 && (
+                      {member.skills?.length > 0 && (
                     <div className="mt-1 text-[10px] text-blue-700">
-                      {member.skills.join(' · ')}
+                      {getSkillSummary(member.skills)}
                     </div>
                   )}
                 </div>
@@ -167,7 +186,7 @@ export default function MyTeam({
           <p className="mt-2 text-sm">Visibility: {team.visibility}</p>
           <p className="mt-2 text-sm">Status: {team.status}</p>
           <p className="mt-2 text-sm">Leader: {currentLeader?.name || 'Not assigned'}</p>
-          <p className="mt-2 text-sm">Supervisor: {team.supervisor?.name || 'Not assigned'}</p>
+          <p className="mt-2 text-sm">Supervisor: {team.assignedSupervisors?.length ? team.assignedSupervisors.map((supervisor) => supervisor.name).join(', ') : team.supervisor?.name || 'Not assigned'}</p>
         </Card>
       </div>
 
@@ -181,6 +200,45 @@ export default function MyTeam({
           onSubmitSupervisorRequest?.(team.id, preferredSupervisorIds)
         }
       />
+
+      <Card className="mt-5 space-y-3 p-5">
+        <div>
+          <h2 className="font-bold text-navy">Invite Students</h2>
+          <p className="mt-1 text-xs text-slate-500">Team leaders can invite students who are not already in a team. Invitees can accept or decline in My Requests.</p>
+        </div>
+        {currentLeader?.id === currentStudentId && team.members.length < Number(team.size) ? (
+          <>
+            <Field label="Search students">
+              <Input value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Search by name, university ID, or email..." />
+            </Field>
+            {!!studentSearch.trim() && <div className="max-h-52 overflow-y-auto rounded-lg border">
+              {availableStudents.length ? availableStudents.slice(0, 8).map((student) => (
+                <button key={student.id} type="button" onClick={() => { onInviteStudent?.(team.id, student.id); setStudentSearch(''); }} className="flex w-full items-center justify-between border-b px-3 py-2 text-left text-sm last:border-0 hover:bg-slate-50">
+                  <span><b className="text-navy">{student.name}</b><span className="block text-xs text-slate-500">{student.universityId} · {student.email}</span></span>
+                  <span className="text-xs font-semibold text-blue-700">Send invitation</span>
+                </button>
+              )) : <p className="p-3 text-sm text-slate-500">No available students found.</p>}
+            </div>}
+          </>
+        ) : <p className="text-sm text-slate-500">Invitations are available to the team leader while the team has capacity.</p>}
+      </Card>
+
+      <Card className="mt-5 space-y-3 p-5">
+        <h2 className="font-bold text-navy">Final Project ZIP Submission</h2>
+        <p className="text-xs text-slate-500">Submission window: {enhancements.startDate || 'Start date not configured'} – {enhancements.deadline || 'Deadline not configured'}. ZIP files are limited to 2 MB for this browser demo.</p>
+        {submission ? (
+          <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+            <b>{submission.fileName}</b><p className="mt-1 text-xs">Submitted {new Date(submission.submittedAt).toLocaleString()}</p>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label="Choose ZIP file" className="min-w-0 flex-1">
+              <Input type="file" accept=".zip,application/zip" onChange={(event) => setSubmissionFile(event.target.files?.[0] || null)} />
+            </Field>
+            <Button disabled={!submissionFile || currentLeader?.id !== currentStudentId} onClick={() => { onSubmitFinalProject?.(team.id, submissionFile); setSubmissionFile(null); }}>Submit Final Project</Button>
+          </div>
+        )}
+      </Card>
 
       {editing && draft && (
         <Card className="mt-5 space-y-4 p-5">
@@ -230,11 +288,35 @@ export default function MyTeam({
           <Field label="Visibility">
             <Select
               value={draft.visibility}
-              onChange={(event) => handleTeamChange('visibility', event.target.value)}
+              onChange={(event) => {
+                const visibility = event.target.value;
+                setDraft((current) => ({
+                  ...current,
+                  visibility,
+                  joinMode: visibility === 'Invite Only'
+                    ? 'Request Only'
+                    : visibility === 'Private' && current.joinMode === 'Direct Join'
+                      ? 'Closed'
+                      : current.joinMode,
+                }));
+              }}
             >
               <option>Public</option>
               <option>Private</option>
               <option>Invite Only</option>
+            </Select>
+          </Field>
+
+          <Field label="Join Mode">
+            <Select
+              value={draft.visibility === 'Invite Only'
+                ? 'Request Only'
+                : draft.visibility === 'Private' && draft.joinMode === 'Direct Join'
+                  ? 'Closed'
+                  : draft.joinMode || (draft.visibility === 'Public' ? 'Direct Join' : 'Closed')}
+              onChange={(event) => handleTeamChange('joinMode', event.target.value)}
+            >
+              {(draft.visibility === 'Private' ? ['Request Only', 'Closed'] : draft.visibility === 'Invite Only' ? ['Request Only'] : ['Direct Join', 'Request Only', 'Closed']).map((mode) => <option key={mode}>{mode}</option>)}
             </Select>
           </Field>
 

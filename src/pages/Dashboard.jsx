@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ChevronRight,
+  CalendarDays,
   Mail,
   UserPlus,
   Users,
@@ -13,6 +14,7 @@ import {
   CardButton,
   Pill,
 } from '../components/ui/index.jsx';
+import { normalizeStudentSkills } from '../data/studentSkills.js';
 
 // Dashboard navigation cards
 const quickActions = [
@@ -61,10 +63,21 @@ const recommendedSteps = [
   },
 ];
 
-export default function Dashboard({ setPage, profile }) {
+export default function Dashboard({ setPage, profile, enhancements = {}, teams = [], supervisors = [] }) {
   const profileName = profile?.name?.split(' ')[0] || 'Student';
   const interests = profile?.interests || [];
-  const skills = profile?.skills || [];
+  const skills = normalizeStudentSkills(profile?.skills);
+  const myTeams = teams.filter((team) => team.members?.some((member) => member.id === profile?.id));
+  const myTeamIds = myTeams.map((team) => team.id);
+  const today = new Date().toISOString().slice(0, 10);
+  const upcomingMeetings = (enhancements.meetings || [])
+    .filter((meeting) => !meeting.cancelled && meeting.date >= today && (meeting.teamIds || [meeting.teamId]).some((id) => myTeamIds.includes(id)))
+    .sort((first, second) => `${first.date} ${first.time || ''}`.localeCompare(`${second.date} ${second.time || ''}`))
+    .slice(0, 2);
+  const upcomingCommittees = (enhancements.committees || [])
+    .filter((committee) => (committee.teamIds || []).some((id) => myTeamIds.includes(id)) && committee.discussionDate >= today)
+    .sort((first, second) => first.discussionDate.localeCompare(second.discussionDate))
+    .slice(0, 2);
   return (
     <div className="space-y-6">
 
@@ -192,8 +205,8 @@ export default function Dashboard({ setPage, profile }) {
 
           <div className="mt-2 flex flex-wrap gap-2">
             {skills.map((skill) => (
-              <Pill key={skill} tone="gray">
-                {skill}
+              <Pill key={skill.name} tone="gray">
+                {skill.name} · {skill.proficiency}
               </Pill>
             ))}
           </div>
@@ -210,6 +223,29 @@ export default function Dashboard({ setPage, profile }) {
         </Card>
 
       </div>
+
+      <Card className="space-y-3 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-bold text-navy">My Schedule</h2>
+            <p className="mt-1 text-xs text-slate-500">Upcoming team meetings and committee discussions.</p>
+          </div>
+          <Button kind="outline" size="sm" onClick={() => setPage('My Schedule')}>Open Schedule</Button>
+        </div>
+        {[...upcomingMeetings.map((item) => ({ ...item, scheduleType: 'Meeting' })), ...upcomingCommittees.map((item) => ({ ...item, date: item.discussionDate, scheduleType: 'Committee Discussion' }))]
+          .sort((first, second) => String(first.date).localeCompare(String(second.date)))
+          .map((item) => (
+            <div key={`${item.scheduleType}-${item.id}`} className="flex items-start gap-3 rounded-lg border p-3">
+              <CalendarDays size={16} className="mt-0.5 text-gold" />
+              <div className="min-w-0 text-sm">
+                <p className="font-semibold text-navy">{item.title || item.name} · {item.scheduleType}</p>
+                <p className="text-xs text-slate-500">{item.date}{item.time ? ` · ${item.time}` : ''}</p>
+                {item.scheduleType === 'Meeting' && <p className="text-xs text-slate-500">{item.location || item.link || supervisors.find((supervisor) => supervisor.id === item.supervisorId)?.name || 'Location to be confirmed'}</p>}
+              </div>
+            </div>
+          ))}
+        {!upcomingMeetings.length && !upcomingCommittees.length && <p className="text-sm text-slate-500">No upcoming meetings or committee discussions.</p>}
+      </Card>
 
     </div>
   );

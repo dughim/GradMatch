@@ -18,6 +18,7 @@ const studentLinks = [
   ['Find Teammates', Users],
   ['Find Teams', UsersRound],
   ['My Requests', Mail],
+  ['My Schedule', 'My Schedule', ClipboardList],
   ['My Team', Briefcase],
   ['Profile', User],
 ];
@@ -48,7 +49,7 @@ export default function Sidebar({
   supervisedTeamsCount = 0,
 }) {
   const links = role === 'Student'
-    ? studentLinks.map(([label, Icon]) => [label, label === 'Home' ? 'Dashboard' : label, Icon])
+    ? studentLinks.map(([label, destinationOrIcon, MaybeIcon]) => [label, MaybeIcon ? destinationOrIcon : (label === 'Home' ? 'Dashboard' : label), MaybeIcon || destinationOrIcon])
     : role === 'Supervisor'
       ? supervisorLinks
       : adminLinks;

@@ -8,8 +8,9 @@ export default function Teams({
   role,
   teams = [],
   supervisors = [],
+  enhancements = {},
   onUpdateTeam,
-  onAssignSupervisor,
+  onAssignSupervisors,
 }) {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All statuses');
@@ -19,6 +20,8 @@ export default function Teams({
   const [draft, setDraft] = useState(null);
 
   const activeTeam = teams.find((team) => team.id === activeTeamId);
+  const assignmentClosed = enhancements.supervisorAssignmentDeadline
+    && Date.now() > new Date(enhancements.supervisorAssignmentDeadline).getTime();
   const visibleTeams = useMemo(
     () => teams.filter((team) => {
       const memberNames = team.members.map((member) => member.name).join(' ');
@@ -120,22 +123,22 @@ export default function Teams({
                       <div className="mt-2"><StatusBadge status={status} /></div>
                     </td>
                     <td className="min-w-52 px-4 py-4">
-                      <Select
-                        aria-label={`Supervisor for ${team.name}`}
-                        value={team.supervisorId || ''}
-                        disabled={members.length !== Number(team.size)}
-                        onChange={(event) => onAssignSupervisor?.(team.id, event.target.value)}
+                      <select
+                        aria-label={`Supervisors for ${team.name}`}
+                        multiple
+                        value={team.supervisorIds || (team.supervisorId ? [team.supervisorId] : [])}
+                        disabled={members.length !== Number(team.size) || assignmentClosed}
+                        onChange={(event) => onAssignSupervisors?.(team.id, [...event.target.selectedOptions].map((option) => option.value))}
+                        className="min-h-24 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm"
                       >
-                        <option value="">Unassigned</option>
-                        {supervisors.map((supervisor) => (
-                          <option key={supervisor.id} value={supervisor.id}>{supervisor.name}</option>
-                        ))}
-                      </Select>
+                        {supervisors.map((supervisor) => <option key={supervisor.id} value={supervisor.id}>{supervisor.name}</option>)}
+                      </select>
+                      <div className="mt-1 text-[10px] text-slate-500">Select one or more supervisors (Ctrl/Cmd for multiple).</div>
                       {members.length !== Number(team.size) ? (
                         <div className="mt-1 text-[10px] font-semibold text-slate-500">
                           Complete team membership before assigning a supervisor.
                         </div>
-                      ) : !team.supervisorId && (
+                      ) : !(team.supervisorIds || (team.supervisorId ? [team.supervisorId] : [])).length && (
                         <div className="mt-1 text-[10px] font-semibold text-amber-700">
                           Waiting for assignment
                         </div>
@@ -202,7 +205,7 @@ export default function Teams({
             <p className="mt-4 text-sm leading-6 text-slate-700">{activeTeam.description}</p>
             <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
               <b className="text-navy">Supervisor:</b>{' '}
-              <span className="text-slate-600">{activeTeam.supervisor?.name || 'Not assigned'}</span>
+              <span className="text-slate-600">{activeTeam.assignedSupervisors?.length ? activeTeam.assignedSupervisors.map((supervisor) => supervisor.name).join(', ') : activeTeam.supervisor?.name || 'Not assigned'}</span>
             </div>
 
             <h3 className="mt-5 font-bold text-navy">Team Members</h3>

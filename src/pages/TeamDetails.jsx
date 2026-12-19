@@ -53,7 +53,7 @@ export default function TeamDetails({ teams = [], teamId }) {
               <p className="mt-2 text-sm">
                 Team size: {members.length}/{team.size}
               </p>
-              <p className="mt-2 text-sm">Supervisor: {team.supervisor?.name || 'Not assigned'}</p>
+              <p className="mt-2 text-sm">Supervisor: {team.assignedSupervisors?.length ? team.assignedSupervisors.map((supervisor) => supervisor.name).join(', ') : team.supervisor?.name || 'Not assigned'}</p>
             </div>
 
             <div>

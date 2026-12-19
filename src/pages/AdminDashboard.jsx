@@ -1,6 +1,7 @@
 import React from 'react';
 import { Activity, ClipboardCheck, ClipboardList, Users, UsersRound } from 'lucide-react';
 import { Button, Card, CardButton, MetricCard, Pill } from '../components/ui/index.jsx';
+import AdminOperations from '../components/shared/AdminOperations.jsx';
 
 export default function AdminDashboard({
   setPage,
@@ -12,6 +13,11 @@ export default function AdminDashboard({
   supervisorRequests = [],
   evaluations = [],
   activityLog = [],
+  enhancements = {},
+  submissions = [],
+  onEnhancementsChange,
+  onSaveCommittee,
+  onDecideRecommendation,
 }) {
   const studentsWithTeams = new Set(
     teams.flatMap((team) => team.members.map((member) => member.id)),
@@ -23,7 +29,7 @@ export default function AdminDashboard({
     team.status === 'Full' || team.members.length >= team.size,
   ).length;
   const waitingAssignment = teams.filter((team) => !team.supervisorId).length;
-  const pendingRequests = requests.length + teamRequests.length
+  const pendingRequests = requests.length + teamRequests.filter((request) => !request?.status || request.status === 'Pending').length
     + supervisorRequests.filter((request) => request.status === 'Pending').length;
   const pendingEvaluations = evaluations.filter(
     (evaluation) => evaluation.status === 'Pending',
@@ -133,6 +139,16 @@ export default function AdminDashboard({
         </div>
         <Button kind="outline" onClick={() => setPage('Analytics')}>View Department Reports</Button>
       </Card>
+
+      <AdminOperations
+        teams={teams}
+        supervisors={supervisors}
+        enhancements={enhancements}
+        submissions={submissions}
+        onEnhancementsChange={onEnhancementsChange}
+        onSaveCommittee={onSaveCommittee}
+        onDecideRecommendation={onDecideRecommendation}
+      />
     </div>
   );
 }

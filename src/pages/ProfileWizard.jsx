@@ -4,14 +4,16 @@ import { Button, Card, Field, Input, Pill, Select, Textarea } from '../component
 
 const steps = ['Basic Information', 'Skills, Interests & Preferences', 'Summary'];
 
-const listToText = (value) => Array.isArray(value) ? value.join(', ') : value || '';
+const listToText = (value) => Array.isArray(value) ? value.map(item => typeof item === 'string' ? item : item.name).join(', ') : value || '';
 const textToList = (value) => value.split(',').map((item) => item.trim()).filter(Boolean);
 
 export default function ProfileWizard({ setPage, profile, onSave }) {
   const [step, setStep] = useState(0);
+  const [skillName, setSkillName] = useState('');
+  const [skillLevel, setSkillLevel] = useState('Beginner');
   const [form, setForm] = useState(() => ({
     ...profile,
-    skills: listToText(profile?.skills),
+    skills: Array.isArray(profile?.skills) ? profile.skills.map(item => typeof item === 'string' ? { name: item, proficiency: 'Beginner' } : { name: item.name, proficiency: item.proficiency || 'Beginner' }) : [],
     interests: listToText(profile?.interests),
   }));
 
@@ -21,7 +23,7 @@ export default function ProfileWizard({ setPage, profile, onSave }) {
   const saveProfile = () => {
     onSave?.({
       ...form,
-      skills: textToList(form.skills),
+      skills: form.skills.filter(item => item.name.trim()).map(item => ({ name: item.name.trim(), proficiency: item.proficiency })),
       interests: textToList(form.interests),
       name: form.name.trim(),
       universityId: form.universityId.trim(),
@@ -103,14 +105,27 @@ export default function ProfileWizard({ setPage, profile, onSave }) {
                 <b>Important:</b> Include your skills, interests, and preferences about the kind of work you want to do.
                 This information helps GradMatch find suitable teammates.
               </div>
-              <Field label="Skills">
-                <Textarea
-                  rows="4"
-                  value={form.skills}
-                  onChange={(event) => update('skills', event.target.value)}
-                  placeholder="Write your technical and soft skills..."
-                />
-              </Field>
+              <div>
+                <Field label="Add Skill">
+                  <div className="grid gap-2 sm:grid-cols-[1fr_180px_auto]">
+                    <Input value={skillName} onChange={event => setSkillName(event.target.value)} placeholder="e.g. Python, UI Design" />
+                    <Select value={skillLevel} onChange={event => setSkillLevel(event.target.value)}>
+                      {['Beginner','Intermediate','Advanced','Expert'].map(level => <option key={level}>{level}</option>)}
+                    </Select>
+                    <Button type="button" onClick={() => { if (!skillName.trim()) return; update('skills', [...form.skills, { name: skillName.trim(), proficiency: skillLevel }]); setSkillName(''); }}>Add Skill</Button>
+                  </div>
+                </Field>
+                <div className="mt-3 space-y-2">
+                  {form.skills.map((skill, index) => <div key={`${skill.name}-${index}`} className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
+                    <span className="min-w-28 flex-1 text-sm font-semibold">{skill.name}</span>
+                    <Select value={skill.proficiency} onChange={event => update('skills', form.skills.map((item,i) => i === index ? {...item, proficiency:event.target.value} : item))}>
+                      {['Beginner','Intermediate','Advanced','Expert'].map(level => <option key={level}>{level}</option>)}
+                    </Select>
+                    <Button kind="outline" size="sm" onClick={() => update('skills', form.skills.filter((_,i) => i !== index))}>Remove</Button>
+                  </div>)}
+                  {!form.skills.length && <p className="text-xs text-slate-500">No skills added yet.</p>}
+                </div>
+              </div>
               <Field label="Interests">
                 <Textarea
                   rows="4"
@@ -157,7 +172,7 @@ export default function ProfileWizard({ setPage, profile, onSave }) {
                 </div>
               </div>
               {[
-                ['Skills', form.skills],
+                ['Skills', form.skills.map(skill => `${skill.name} (${skill.proficiency})`).join(', ')],
                 ['Interests', form.interests],
                 ['Preferences', form.preferences],
               ].map(([label, value]) => (

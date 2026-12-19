@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { AtSign, MessageCircle, X } from 'lucide-react';
 import { Avatar, Button, Card, IconButton, Pill } from '../ui/index.jsx';
+import { normalizeStudentSkills } from '../../data/studentSkills.js';
 
 export default function StudentProfileModal({ student, onClose, onEdit, teamStatus }) {
   useEffect(() => {
@@ -71,9 +72,9 @@ export default function StudentProfileModal({ student, onClose, onEdit, teamStat
             <section>
               <h3 className="text-sm font-bold text-navy">Skills</h3>
               <div className="mt-2 flex flex-wrap gap-2">
-                {(student.skills || []).map((skill) => (
-                  <Pill key={skill} tone="blue">
-                    {skill}
+                {normalizeStudentSkills(student.skills).map((skill) => (
+                  <Pill key={skill.name} tone="blue">
+                    {skill.name} · {skill.proficiency}
                   </Pill>
                 ))}
               </div>
