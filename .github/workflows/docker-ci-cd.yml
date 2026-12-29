@@ -1,5 +1,5 @@
 
-name: GradMatch Docker CI/CD
+name: GradMatch Professional CI/CD
 
 on:
   push:
@@ -9,49 +9,255 @@ on:
     branches:
       - ci-cd-setup
 
+concurrency:
+  group: gradmatch-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  build-and-publish:
+
+  # 1. Repository Structure Validation
+  repository-validation:
+    name: "01 - Repository Validation"
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Check Required Project Files
+        run: |
+          files=(
+            README.md
+            package.json
+            package-lock.json
+            Dockerfile
+            nginx.conf
+            .dockerignore
+            index.html
+          )
+
+          for file in "${files[@]}"; do
+            if [ ! -s "$file" ]; then
+              echo "ERROR: Missing or empty file: $file"
+              exit 1
+            fi
+            echo "PASS: $file"
+          done
+
+      - name: Validate Project Structure
+        run: |
+          test -d src
+          test -d .github/workflows
+          echo "Project structure validated."
+
+      - name: Validate Docker Ignore Rules
+        run: |
+          grep -q "node_modules" .dockerignore
+          grep -q "dist" .dockerignore
+          grep -q ".git" .dockerignore
+          echo "Docker ignore rules validated."
+
+
+  # 2. Documentation Validation
+  documentation-validation:
+    name: "02 - Documentation Validation"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate README
+        run: |
+          test -s README.md
+          grep -q "#" README.md
+          echo "README validation passed."
+
+      - name: Validate Markdown Documentation
+        run: |
+          find . -type f -name "*.md" \
+            -not -path "./node_modules/*" \
+            -not -path "./.git/*" \
+            -exec sh -c '
+              for file do
+                test -s "$file" || exit 1
+                echo "PASS: $file"
+              done
+            ' sh {} +
+
+
+  # 3. Dependency Security Audit
+  dependency-security:
+    name: "03 - Dependency Security Audit"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Audit Dependencies
+        run: npm audit --audit-level=high
+
+
+  # 4. Dockerfile Quality Check
+  dockerfile-validation:
+    name: "04 - Dockerfile Validation"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Lint Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: warning
+
+
+  # 5. Application Build
+  application-build:
+    name: "05 - React Application Build"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build React Application
+        run: npm run build
+
+      - name: Verify Build Output
+        run: |
+          test -s dist/index.html
+          echo "Application build verified."
+
+
+  # 6. Docker Integration Testing
+  docker-integration:
+    name: "06 - Docker Container Testing"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
       - name: Build Docker Image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: false
-          tags: gradmatch-ai:test
+        run: docker build -t gradmatch-ai:test .
 
-      - name: Test Docker Container
+      - name: Run Docker Container
         run: |
-          docker build -t gradmatch-ai:test .
-          docker run -d --name gradmatch-test -p 8080:80 gradmatch-ai:test
-          sleep 5
-          curl --fail http://localhost:8080
-          docker stop gradmatch-test
-          docker rm gradmatch-test
+          docker run -d \
+            --name gradmatch-test \
+            -p 8080:80 \
+            gradmatch-ai:test
+
+      - name: Test Application Response
+        run: |
+          for attempt in {1..15}; do
+            echo "Health check attempt: $attempt"
+
+            if curl --fail http://localhost:8080; then
+              echo "Container test passed."
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "Container health check failed."
+          docker logs gradmatch-test
+          exit 1
+
+      - name: Cleanup Container
+        if: always()
+        run: |
+          docker rm -f gradmatch-test || true
+
+
+  # 7. Docker Image Security Scan
+  image-security:
+    name: "07 - Docker Image Security Scan"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build Image for Security Scan
+        run: docker build -t gradmatch-ai:scan .
+
+      - name: Scan Docker Image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: gradmatch-ai:scan
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+
+
+  # 8. Publish Docker Image
+  publish-image:
+    name: "08 - Publish Docker Image to GHCR"
+    runs-on: ubuntu-latest
+
+    needs:
+      - repository-validation
+      - documentation-validation
+      - dependency-security
+      - dockerfile-validation
+      - application-build
+      - docker-integration
+      - image-security
+
+    if: github.event_name == 'push'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Login to GitHub Container Registry
-        if: github.event_name == 'push'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish Docker Image
-        if: github.event_name == 'push'
+      - name: Build and Publish Docker Image
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/gradmatch-ai:latest
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/gradmatch-ai:latest
+            ghcr.io/${{ github.repository_owner }}/gradmatch-ai:${{ github.sha }}
