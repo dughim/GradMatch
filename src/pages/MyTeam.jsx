@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Edit3 } from 'lucide-react';
 import { Avatar, Button, Card, Field, Input, Pill, StatusBadge, Select, Textarea } from '../components/ui/index.jsx';
 import { currentStudentId } from '../data/demoData.js';
@@ -15,13 +15,23 @@ export default function MyTeam({
   const [draft, setDraft] = useState(null);
   const [inviteStudentId, setInviteStudentId] = useState('');
   const [zipFile, setZipFile] = useState(null);
+  const [currentTime, setCurrentTime] = useState(null);
+
+useEffect(() => {
+  const updateTime = () => setCurrentTime(Date.now());
+
+  updateTime();
+  const interval = setInterval(updateTime, 60000);
+
+  return () => clearInterval(interval);
+}, []);
   const currentLeader = members.find((member) => member.role === 'Team Leader');
   const isMember = members.some((member) => member.id === currentStudentId);
   const isLeader = currentLeader?.id === currentStudentId;
   const submission = (enhancements.submissions || []).find((item) => item.teamId === team?.id);
   const submissionStart = enhancements.startDate ? new Date(enhancements.startDate).getTime() : null;
   const submissionEnd = enhancements.deadline ? new Date(enhancements.deadline).getTime() : null;
-  const submissionOpen = submissionStart !== null && submissionEnd !== null && Date.now() >= submissionStart && Date.now() <= submissionEnd;
+  const submissionOpen =submissionStart !== null &&submissionEnd !== null &&currentTime >= submissionStart &&currentTime <= submissionEnd;
   const deadlinePassed = !submissionOpen;
 
   if (!team) return <Card className="p-8 text-center text-sm text-slate-500">You are not currently assigned to a team.</Card>;

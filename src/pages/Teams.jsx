@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import { Avatar, Button, Card, Field, Input, Pill, Select, StatusBadge, Textarea } from '../components/ui/index.jsx';
 import PlaceholderView from '../components/shared/PlaceholderView.jsx';
@@ -19,9 +19,19 @@ export default function Teams({
   const [editing, setEditing] = useState(false);
   const [profileStudent, setProfileStudent] = useState(null);
   const [draft, setDraft] = useState(null);
+  const [currentTime, setCurrentTime] = useState(null);
+
+useEffect(() => {
+  const updateTime = () => setCurrentTime(Date.now());
+
+  updateTime();
+  const interval = setInterval(updateTime, 60000);
+
+  return () => clearInterval(interval);
+}, []);
 
   const activeTeam = teams.find((team) => team.id === activeTeamId);
-  const assignmentClosed = enhancements.supervisorAssignmentDeadline && Date.now() > new Date(enhancements.supervisorAssignmentDeadline).getTime();
+  const assignmentClosed =currentTime !== null &&enhancements.supervisorAssignmentDeadline &&currentTime > new Date(enhancements.supervisorAssignmentDeadline).getTime();
   const visibleTeams = useMemo(
     () => teams.filter((team) => {
       const memberNames = team.members.map((member) => member.name).join(' ');

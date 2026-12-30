@@ -27,7 +27,7 @@ export default function SupervisorEvaluations({
         <div>
           <h1 className="text-2xl font-extrabold text-navy">My Evaluation</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Evaluate your assigned team's overall project performance (out of 60).
+            Evaluate your assigned team&apos;s overall project performance (out of 60).
           </p>
         </div>
 
@@ -123,3 +123,4 @@ export default function SupervisorEvaluations({
     </div>
   );
 }
+

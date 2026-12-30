@@ -38,7 +38,7 @@ export default function StudentEditModal({ student, onClose, onSave }) {
       >
         <h2 className="text-xl font-extrabold text-navy">Edit Student Record</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Update {student.name}'s shared student profile.
+          Update {student.name}&apos;s shared student profile.
         </p>
 
         <form onSubmit={save} className="mt-5 space-y-4">
