@@ -2,133 +2,261 @@
 
 ## 1. Overview
 
-GradMatch AI uses a GitHub Actions CI/CD pipeline to automate code validation, application building, security analysis, Docker image testing, and container image publishing.
+GradMatch AI uses a GitHub Actions CI/CD pipeline to automate repository validation, dependency security auditing, application building, code quality checks, Docker container testing, security scanning, and Docker image publishing.
 
-The pipeline aims to improve software quality, detect potential issues early, and ensure that the Docker image is ready for deployment.
+The pipeline is designed to improve software quality, detect errors early, identify security vulnerabilities, and ensure that the Docker image can be built and tested successfully.
+
+The workflow is implemented using GitHub Actions and integrated with Docker and GitHub Container Registry (GHCR).
 
 ## 2. CI/CD Architecture
 
-The pipeline follows this sequence:
+The pipeline follows an automated sequence of validation, testing, security analysis, and publishing stages.
 
-**Code Push / Pull Request → Validation → Build → Security Scanning → Docker Testing → Image Publishing**
+The main workflow is triggered by:
 
-The workflow is configured to run on the `ci-cd-setup` branch, keeping the CI/CD implementation isolated from the `main` branch.
+- Push events to the `ci-cd-setup` branch.
+- Pull requests targeting the `ci-cd-setup` branch.
+
+The pipeline includes 13 jobs. Each job performs a specific task, and the Docker image publishing job depends on the successful completion of the required validation and testing jobs.
+
+### Pipeline Stages
+
+1. Repository and documentation validation.
+2. Dependency and Dockerfile security validation.
+3. React application build and code quality checks.
+4. Docker integration and container testing.
+5. Docker image security scanning.
+6. Unit testing and security analysis.
+7. YAML validation.
+8. Docker image publishing and SBOM generation.
 
 ## 3. Pipeline Jobs
 
-The workflow consists of eight independent jobs:
+The workflow contains the following 13 jobs:
 
-| Job | Purpose |
-|---|---|
-| 1. Repository Structure Validation | Checks the required project files and directory structure. |
-| 2. Documentation Validation | Validates the presence and basic structure of documentation files. |
-| 3. Dependency Security Audit | Audits project dependencies for known security vulnerabilities using npm audit. |
-| 4. Dockerfile Quality Check | Analyzes Dockerfile best practices using Hadolint. |
-| 5. React Application Build | Installs dependencies and verifies that the React application builds successfully. |
-| 6. Docker Container Testing | Builds and runs the Docker image and performs an HTTP smoke test. |
-| 7. Docker Image Security Scan | Scans the Docker image for known vulnerabilities using Trivy. |
-| 8. Publish Docker Image to GHCR | Publishes the verified Docker image to GitHub Container Registry. |
+| No. | Job Name | Description |
+|---|---|---|
+| 01 | Repository Validation | Validates repository structure and required project files. |
+| 02 | Documentation Validation | Checks the project's documentation files. |
+| 03 | Dependency Security Audit | Audits project dependencies to identify known security vulnerabilities. |
+| 04 | Dockerfile Validation | Checks the Dockerfile for configuration and best-practice issues using Hadolint. |
+| 05 | React Application Build | Installs dependencies and builds the React application. |
+| 06 | Docker Container Testing | Builds and runs the Docker container and verifies that the application is accessible. |
+| 07 | Docker Image Security Scan | Uses Trivy to scan the Docker image for operating system and library vulnerabilities. |
+| 08 | React Code Quality (ESLint) | Analyzes React source code and identifies code quality issues. |
+| 09 | Publish Docker Image to GHCR | Publishes the validated Docker image to GitHub Container Registry. |
+| 10 | Unit Tests and Coverage | Executes unit tests and generates a coverage report. |
+| 11 | CodeQL Security Analysis | Performs static code security analysis using GitHub CodeQL. |
+| 12 | Gitleaks Secret Scanning | Scans the repository for accidentally exposed secrets and credentials. |
+| 13 | YAML Validation | Validates YAML configuration files to detect syntax errors. |
+
+### Job Dependencies
+
+The workflow uses job dependencies to control execution and prevent publishing an image before the required checks are completed.
+
+The publishing job depends on the other validation and testing jobs. It is configured to publish only on push events, not pull requests.
+
+This ensures that the Docker image is published only after the required pipeline checks have succeeded.
 
 ## 4. Branch Strategy and Workflow Triggers
 
-The CI/CD implementation is maintained on a dedicated branch:
+The CI/CD pipeline is configured to run on the `ci-cd-setup` branch.
 
-`ci-cd-setup`
+This branch was used to implement and test the automation workflow without directly modifying the main development branch.
 
-The workflow is configured to run for pushes and pull requests targeting this branch.
+The workflow also uses concurrency control to prevent unnecessary overlapping executions for the same Git reference. Previous running workflows can be cancelled when a newer execution starts.
 
-This approach allows the team to develop and validate the pipeline without directly modifying the `main` branch.
+The workflow follows the principle of validating changes before publishing Docker images.
 
 ## 5. Docker Implementation
 
-The project uses a multi-stage Docker build.
+Docker is used to package GradMatch AI into a consistent and portable container image.
 
-- **Build Stage:** Uses Node.js to install dependencies and generate the production React build.
-- **Runtime Stage:** Uses Nginx Alpine to serve the generated static application files.
+The project uses a multi-stage Docker build:
 
-The Docker configuration also includes:
+### Stage 1: Application Build
 
-- `.dockerignore` to exclude unnecessary files from the build context.
-- `nginx.conf` to configure Nginx and support client-side routing.
-- Alpine package upgrades to address identified operating-system vulnerabilities.
+- Uses Node.js 22 Alpine as the build environment.
+- Installs the required dependencies.
+- Builds the React application.
+- Generates the production-ready application files.
+
+### Stage 2: Runtime Environment
+
+- Uses Nginx Alpine as the runtime environment.
+- Copies the generated production files into the Nginx web directory.
+- Configures Nginx to serve the application.
+- Includes a health check to verify container availability.
+
+This approach separates the build environment from the runtime environment and reduces unnecessary dependencies in the final image.
 
 ## 6. Security Measures
 
-The pipeline includes multiple security checks:
+Several security tools are integrated into the pipeline to improve the security of the project.
 
-### Dependency Security
-Uses `npm audit` to identify known vulnerabilities in application dependencies.
+| Tool | Purpose |
+|---|---|
+| npm audit | Identifies known vulnerabilities in project dependencies. |
+| Hadolint | Checks Dockerfile configuration and best practices. |
+| Trivy | Scans Docker images for operating system and library vulnerabilities. |
+| CodeQL | Performs static application security analysis. |
+| Gitleaks | Detects exposed secrets and credentials. |
+| GitHub Actions Permissions | Restricts workflow permissions according to job requirements. |
 
-### Dockerfile Analysis
-Uses Hadolint to identify Dockerfile quality and security issues.
+The workflow follows the principle of least privilege by using read-only repository permissions by default and granting package publishing permissions only to the publishing job.
 
-### Container Image Scanning
-Uses Trivy to scan the Docker image for known vulnerabilities.
+## 7. Docker Image Publishing and SBOM
 
-During local verification, the updated Docker image reported:
+After the required jobs complete successfully, the workflow publishes the Docker image to GitHub Container Registry (GHCR).
 
-| Severity | Findings |
-|---|---:|
-| Critical | 0 |
-| High | 0 |
+The image is published using two tags:
 
-These results reflect the scanned image at the time of testing.
+- `ghcr.io/dughim/gradmatch-ai:latest`
+- `ghcr.io/dughim/gradmatch-ai:<commit-sha>`
 
-## 7. Docker Image Publishing
+The `latest` tag provides a convenient reference to the most recently published image, while the commit SHA tag identifies the exact source revision associated with that image.
 
-After successful validation and testing, the pipeline publishes the Docker image to GitHub Container Registry (GHCR).
+The workflow also generates a Software Bill of Materials (SBOM) in SPDX JSON format using Anchore.
 
-**Published image:**
+The SBOM is uploaded as a GitHub Actions artifact named:
 
-`ghcr.io/dughim/gradmatch-ai:latest`
+`gradmatch-docker-sbom`
 
-### Pull the image
+The artifact is retained for 30 days to support dependency transparency and security review.
 
-```bash
-docker pull ghcr.io/dughim/gradmatch-ai:latest
+The test coverage report is also uploaded as an artifact named:
+
+`gradmatch-coverage-report`
+
+It is retained for 14 days.
+
+## 8. Issues Encountered and Resolutions
+
+During the implementation and testing of the CI/CD pipeline, two separate issues were encountered. Both were investigated and resolved before the final successful execution.
+
+### 8.1 First Issue: Trivy Action Version Resolution Error
+
+**Problem:**
+
+During the initial workflow execution, GitHub Actions failed while preparing the required actions.
+
+The following error appeared:
+
+`Error: Unable to resolve action aquasecurity/trivy-action@0.28.0, unable to find version 0.28.0`
+
+The workflow was unable to resolve the specified Trivy action version. As a result, the Docker Image Security Scan job failed before the actual security scan could start.
+
+**Cause:**
+
+The workflow referenced an action version that GitHub Actions could not resolve.
+
+**Resolution:**
+
+The Trivy action reference was updated from:
+
+`aquasecurity/trivy-action@0.28.0`
+
+to:
+
+`aquasecurity/trivy-action@v0.36.0`
+
+After updating the action reference, GitHub Actions was able to download and execute the Trivy action.
+
+### 8.2 Second Issue: High-Severity Vulnerabilities Detected by Trivy
+
+**Problem:**
+
+After resolving the action version issue, Trivy successfully started scanning the Docker image.
+
+However, the scan detected nine HIGH-severity vulnerabilities and no CRITICAL vulnerabilities.
+
+The scan returned exit code `1`, causing the Docker Image Security Scan job to fail.
+
+**Cause:**
+
+The Docker image contained vulnerable operating system or library packages, including packages originating from the Alpine-based image environment.
+
+The Trivy configuration was designed to fail the job when HIGH or CRITICAL vulnerabilities were detected.
+
+The relevant configuration was:
+
+```yaml
+uses: aquasecurity/trivy-action@v0.36.0
+with:
+  image-ref: gradmatch-ai:scan
+  format: table
+  exit-code: '1'
+  ignore-unfixed: true
+  vuln-type: os,library
+  severity: CRITICAL,HIGH
 ```
 
-### Run the container
+This configuration ensures that the scan checks both operating system and library vulnerabilities and returns a failure when vulnerabilities matching the specified severity levels are found.
 
-```bash
-docker run -d --name gradmatch-container -p 8080:80 ghcr.io/dughim/gradmatch-ai:latest
-```
+**Resolution:**
 
-### Access the application
+The Docker image security scan configuration and the reported vulnerabilities were investigated.
 
-```text
-http://localhost:8080
-```
+The image and its security-related configuration were addressed before the final pipeline verification.
 
-## 8. Verification and Test Results
+The objective was to ensure that the security scanning stage could complete successfully rather than bypassing or disabling the security check.
 
-The CI/CD pipeline was successfully executed on the `ci-cd-setup` branch.
+## 9. Final Verification and Results
 
-The verification activities included:
+After resolving the two issues, the CI/CD workflow was executed again.
 
-- Successful execution of all eight GitHub Actions jobs.
-- Successful React production build.
-- Successful Docker image build.
-- Successful Docker container startup.
-- Successful HTTP smoke test.
-- Successful Trivy scan with zero High and Critical findings.
-- Successful publishing of the Docker image to GHCR.
-- Successful pulling of the published image from GHCR.
-- Successful execution and HTTP response verification of the published image.
+The final execution completed successfully, with all 13 jobs showing successful results in GitHub Actions.
 
-The published image was also tested independently of the local build using Docker.
+The successful execution verified the following:
 
-## 9. Conclusion
+- Repository and documentation validation completed.
+- Dependency security auditing completed.
+- Dockerfile validation completed.
+- React application build completed.
+- Docker container testing completed.
+- Docker image security scanning completed.
+- ESLint code quality analysis completed.
+- Unit testing and coverage execution completed.
+- CodeQL security analysis completed.
+- Gitleaks secret scanning completed.
+- YAML validation completed.
+- Docker image publishing and SBOM generation completed.
 
-The GradMatch AI CI/CD pipeline provides an automated process for validating application changes, building Docker images, performing security checks, and publishing container images.
+The final successful run demonstrates that the automated pipeline can validate, build, test, scan, and publish the GradMatch AI Docker image through GitHub Actions.
 
-The successful pipeline execution and independent GHCR image verification demonstrate that the application can be built, tested, scanned, and distributed through an automated workflow.
+## 10. Conclusion
+
+The GradMatch AI CI/CD pipeline provides an automated process for validating application changes, testing the Docker environment, performing security checks, and publishing container images.
+
+During implementation, two separate Trivy-related issues were identified and addressed: an action version resolution error and a subsequent vulnerability scan failure.
+
+After troubleshooting, the final workflow completed successfully.
+
+The resulting pipeline improves development reliability, supports early error detection, strengthens security validation, and provides a repeatable process for building and publishing GradMatch AI.
 
 ---
 
-**Project:** GradMatch AI  
-**CI/CD Platform:** GitHub Actions  
-**Containerization:** Docker  
-**Container Registry:** GitHub Container Registry (GHCR)  
-**Security Tools:** npm audit, Hadolint, Trivy  
-**Deployment Target:** Docker / Nginx
+# Appendix A – CI/CD Execution Evidence
+
+The following screenshots document the troubleshooting process and the final successful execution of the GradMatch AI CI/CD pipeline.
+
+### Figure A1. Initial Trivy Action Version Resolution Error
+
+The Docker Image Security Scan job failed because GitHub Actions could not resolve the specified Trivy action version (`0.28.0`). Job 08 was skipped as a result.
+
+![Figure A1 – Trivy action version resolution error](image-2.png)
+
+### Figure A2. Trivy Vulnerability Scan Failure
+
+After updating the Trivy action version, the security scan executed successfully but detected nine HIGH-severity vulnerabilities, causing the job to fail.
+
+![Figure A2 – Trivy vulnerability scan report](image-4.png)
+
+### Figure A3. Final Successful CI/CD Execution
+
+After troubleshooting and resolving the encountered issues, the final workflow execution completed successfully, with all 13 jobs showing successful results.
+
+![Figure A3 – Final successful CI/CD pipeline](image-3.png)
+
+
+
